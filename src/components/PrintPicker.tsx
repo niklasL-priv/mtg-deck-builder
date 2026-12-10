@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { describeError, getPrints, isAbortError } from '../api/scryfall';
 import { useDecks } from '../hooks/useDecks';
 import { formatEur, unitPrice } from '../lib/price';
@@ -22,6 +23,8 @@ export function PrintPicker({ zone, entry, onClose }: Props) {
   const [filter, setFilter] = useState('');
   const [reload, setReload] = useState(0);
 
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef);
   useEffect(() => {
     const ctrl = new AbortController();
     setState('loading');
@@ -59,7 +62,7 @@ export function PrintPicker({ zone, entry, onClose }: Props) {
 
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-label={`Druck wählen: ${entry.card.name}`} onClick={onClose}>
-      <div className="modal__box modal__box--col" onClick={(e) => e.stopPropagation()}>
+      <div ref={boxRef} className="modal__box modal__box--col" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="modal__close" onClick={onClose} aria-label="Schließen">✕</button>
         <h2>Druck wählen: {entry.card.name}</h2>
         <input autoFocus type="search" placeholder="Edition oder Nummer filtern …" aria-label="Drucke filtern" value={filter} onChange={(e) => setFilter(e.target.value)} />

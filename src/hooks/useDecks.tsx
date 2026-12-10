@@ -267,13 +267,16 @@ function load(): State {
 
 /* --------------------------------------------------------------- Context */
 
-export interface DecksApi {
+export interface DecksState {
   decks: Deck[];
   activeDeck: Deck;
   /** Gesetzt, wenn localStorage nicht beschrieben werden konnte. */
   saveError: string | null;
   canUndo: boolean;
   canRedo: boolean;
+}
+
+export interface DecksActions {
   undo: () => void;
   redo: () => void;
   createDeck: (name?: string, entries?: ZoneEntries, format?: FormatId) => string;
@@ -297,7 +300,10 @@ export interface DecksApi {
   restoreDecks: (decks: Deck[]) => void;
 }
 
+export type DecksApi = DecksState & DecksActions;
+
 const DecksContext = createContext<DecksApi | null>(null);
+const ActionsContext = createContext<DecksActions | null>(null);
 
 export function DecksProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(deckReducer, undefined, load);
@@ -311,47 +317,58 @@ export function DecksProvider({ children }: { children: ReactNode }) {
     setSaveError(ok ? null : 'Decks konnten nicht in localStorage gespeichert werden (Speicher voll oder gesperrt). Exportiere dein Deck als Text.');
   }, [state.decks, state.activeId]);
 
+  const actions = useMemo<DecksActions>(() => ({
+    undo: () => dispatch({ type: 'undo' }),
+    redo: () => dispatch({ type: 'redo' }),
+    createDeck: (name = 'Neues Deck', entries, format) => {
+      const id = newId();
+      dispatch({ type: 'create', id, name, entries, format });
+      return id;
+    },
+    renameDeck: (id, name) => dispatch({ type: 'rename', id, name: name.trim() || 'Unbenannt' }),
+    deleteDeck: (id) => dispatch({ type: 'delete', id, fallbackId: newId() }),
+    duplicateDeck: (id) => dispatch({ type: 'duplicate', id, newId: newId() }),
+    selectDeck: (id) => dispatch({ type: 'select', id }),
+    setFormat: (format) => dispatch({ type: 'setFormat', format }),
+    addCard: (zone, card, qty = 1) => dispatch({ type: 'add', zone, card, qty, at: Date.now() }),
+    addMany: (deckId, entries) => dispatch({ type: 'addMany', deckId, entries }),
+    setQty: (zone, cardId, qty) => dispatch({ type: 'setQty', zone, cardId, qty }),
+    removeCard: (zone, cardId) => dispatch({ type: 'remove', zone, cardId }),
+    setFinish: (zone, cardId, finish) => dispatch({ type: 'setFinish', zone, cardId, finish }),
+    setTags: (zone, cardId, tags) => dispatch({ type: 'setTags', zone, cardId, tags }),
+    moveCard: (from, to, cardId) => dispatch({ type: 'move', from, to, cardId }),
+    replaceCard: (zone, oldId, card) => dispatch({ type: 'replace', items: [{ zone, oldId, card }], at: Date.now() }),
+    replaceMany: (items) => items.length > 0 && dispatch({ type: 'replace', items, at: Date.now() }),
+    updateCards: (cards) => dispatch({ type: 'updateCards', cards, at: Date.now() }),
+    restoreDecks: (decks) => dispatch({ type: 'restore', decks }),
+  }), []);
+
   const api = useMemo<DecksApi>(() => {
     const activeDeck = state.decks.find((d) => d.id === state.activeId) ?? (state.decks[0] as Deck);
     const h = state.history[activeDeck.id];
     return {
+      ...actions,
       decks: state.decks,
       activeDeck,
       saveError,
       canUndo: (h?.past.length ?? 0) > 0,
       canRedo: (h?.future.length ?? 0) > 0,
-      undo: () => dispatch({ type: 'undo' }),
-      redo: () => dispatch({ type: 'redo' }),
-      createDeck: (name = 'Neues Deck', entries, format) => {
-        const id = newId();
-        dispatch({ type: 'create', id, name, entries, format });
-        return id;
-      },
-      renameDeck: (id, name) => dispatch({ type: 'rename', id, name: name.trim() || 'Unbenannt' }),
-      deleteDeck: (id) => dispatch({ type: 'delete', id, fallbackId: newId() }),
-      duplicateDeck: (id) => dispatch({ type: 'duplicate', id, newId: newId() }),
-      selectDeck: (id) => dispatch({ type: 'select', id }),
-      setFormat: (format) => dispatch({ type: 'setFormat', format }),
-      addCard: (zone, card, qty = 1) => dispatch({ type: 'add', zone, card, qty, at: Date.now() }),
-      addMany: (deckId, entries) => dispatch({ type: 'addMany', deckId, entries }),
-      setQty: (zone, cardId, qty) => dispatch({ type: 'setQty', zone, cardId, qty }),
-      removeCard: (zone, cardId) => dispatch({ type: 'remove', zone, cardId }),
-      setFinish: (zone, cardId, finish) => dispatch({ type: 'setFinish', zone, cardId, finish }),
-      setTags: (zone, cardId, tags) => dispatch({ type: 'setTags', zone, cardId, tags }),
-      moveCard: (from, to, cardId) => dispatch({ type: 'move', from, to, cardId }),
-      replaceCard: (zone, oldId, card) => dispatch({ type: 'replace', items: [{ zone, oldId, card }], at: Date.now() }),
-      replaceMany: (items) => items.length > 0 && dispatch({ type: 'replace', items, at: Date.now() }),
-      updateCards: (cards) => dispatch({ type: 'updateCards', cards, at: Date.now() }),
-      restoreDecks: (decks) => dispatch({ type: 'restore', decks }),
     };
-  }, [state, saveError]);
+  }, [state, saveError, actions]);
 
-  return <DecksContext.Provider value={api}>{children}</DecksContext.Provider>;
+  return <ActionsContext.Provider value={actions}><DecksContext.Provider value={api}>{children}</DecksContext.Provider></ActionsContext.Provider>;
 }
 
 export function useDecks(): DecksApi {
   const ctx = useContext(DecksContext);
   if (!ctx) throw new Error('useDecks muss innerhalb von <DecksProvider> verwendet werden');
+  return ctx;
+}
+
+/** Nur die (stabilen) Aktionen – löst bei Deck-Änderungen kein Re-Render aus. */
+export function useDeckActions(): DecksActions {
+  const ctx = useContext(ActionsContext);
+  if (!ctx) throw new Error('useDeckActions muss innerhalb von <DecksProvider> verwendet werden');
   return ctx;
 }
 

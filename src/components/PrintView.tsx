@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { createPortal } from 'react-dom';
 import { imageUrl } from '../lib/cardUtils';
 import type { Deck, Zone } from '../types/deck';
@@ -12,6 +13,8 @@ export function PrintView({ deck, onClose }: { deck: Deck; onClose: () => void }
   const [mode, setMode] = useState<'images' | 'list'>('images');
   const [zones, setZones] = useState<Zone[]>(['commander', 'main']);
 
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -23,7 +26,7 @@ export function PrintView({ deck, onClose }: { deck: Deck; onClose: () => void }
   const copies = entries.flatMap((e) => Array.from({ length: e.qty }, (_, i) => ({ e, key: `${e.card.id}-${i}` })));
 
   return createPortal(
-    <div className="printview" role="dialog" aria-modal="true" aria-label="Druckansicht">
+    <div ref={boxRef} className="printview" role="dialog" aria-modal="true" aria-label="Druckansicht">
       <div className="printview__bar">
         <strong>{deck.name}</strong>
         <label className="inline"><input type="radio" name="pvmode" checked={mode === 'images'} onChange={() => setMode('images')} /> Kartenbilder</label>

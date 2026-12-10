@@ -22,6 +22,7 @@ import { readShareHash } from './lib/share';
 import { FORMAT_RULES } from './lib/formatRules';
 import { storageGet, storageSet } from './lib/storage';
 import { useOnline } from './hooks/useOnline';
+import { ThemeToggle } from './components/ThemeToggle';
 import type { Zone } from './types/deck';
 import type { Card } from './types/scryfall';
 
@@ -114,17 +115,19 @@ export function App() {
 
   return (
     <div className="app" data-tab={tab}>
+      <a className="skip" href="#main">Zum Inhalt springen</a>
       <header className="header">
         <h1>MTG Deckbuilder</h1>
         <nav className="tabs" role="tablist" aria-label="Ansicht">
           <button type="button" role="tab" aria-selected={tab === 'search'} onClick={() => setTab('search')}>Suche</button>
           <button type="button" role="tab" aria-selected={tab === 'deck'} onClick={() => setTab('deck')}>Deck ({deckSize})</button>
         </nav>
+        <ThemeToggle />
       </header>
       {!online && <p className="notice banner" role="status">Offline – Suche und Preis-Aktualisierung sind nicht verfügbar; bereits geladene Karten und Decks funktionieren weiter. Preise können veraltet sein.</p>}
       {saveError && <p className="notice notice--error banner" role="alert">{saveError}</p>}
 
-      <main className="columns">
+      <main className="columns" id="main" tabIndex={-1}>
         <section className="pane pane--search" aria-label="Kartensuche">
           <SearchBar
             value={filters.text}

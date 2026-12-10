@@ -1,3 +1,4 @@
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useEffect, useRef } from 'react';
 import type { Card } from '../types/scryfall';
 import type { Zone } from '../types/deck';
@@ -12,10 +13,10 @@ interface Props {
 }
 
 export function CardModal({ card, onClose, onAdd }: Props) {
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef);
 
   useEffect(() => {
-    closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -29,8 +30,8 @@ export function CardModal({ card, onClose, onAdd }: Props) {
 
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-label={card.name} onClick={onClose}>
-      <div className="modal__box" onClick={(e) => e.stopPropagation()}>
-        <button ref={closeRef} type="button" className="modal__close" onClick={onClose} aria-label="Schließen">✕</button>
+      <div ref={boxRef} className="modal__box" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="modal__close" onClick={onClose} aria-label="Schließen">✕</button>
         <CardImage card={card} size="large" lazy={false} className="modal__image" />
         <div className="modal__info">
           <h2>{displayName(card)}</h2>{displayName(card) !== card.name && <p className="muted small">{card.name}</p>}

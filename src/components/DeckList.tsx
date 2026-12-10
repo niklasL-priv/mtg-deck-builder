@@ -1,7 +1,7 @@
-import { useMemo, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { memo, useMemo, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { useCheapest } from '../hooks/useCheapest';
 import { useCollection } from '../hooks/useCollection';
-import { useDecks } from '../hooks/useDecks';
+import { useDeckActions, useDecks } from '../hooks/useDecks';
 import { usePriceHistory } from '../hooks/usePriceHistory';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { availableFinishes, displayName, manaCost } from '../lib/cardUtils';
@@ -41,6 +41,22 @@ interface RowCtx {
   changes: Map<string, PriceChange>;
 }
 
+/** Zeilen nur neu rendern, wenn sich ihre eigenen Daten geändert haben (250 Einträge ohne Ruckeln). */
+function sameRow(a: { entry: DeckEntry; ctx: RowCtx }, b: { entry: DeckEntry; ctx: RowCtx }): boolean {
+  if (a.entry !== b.entry) return false;
+  const x = a.ctx;
+  const y = b.ctx;
+  if (x.zone !== y.zone || x.busy !== y.busy) return false;
+  const key = nameKey(a.entry.card.name);
+  const ox = x.ownership?.get(key);
+  const oy = y.ownership?.get(key);
+  if (ox?.have !== oy?.have || ox?.need !== oy?.need) return false;
+  if (x.changes.get(a.entry.card.name)?.delta !== y.changes.get(a.entry.card.name)?.delta) return false;
+  const msg = (c: RowCtx) => c.violations(a.entry.card.id).map((v) => `${v.severity}:${v.message}`).join('|');
+  if (msg(x) !== msg(y)) return false;
+  return x.allTags.length === y.allTags.length && x.allTags.every((t, i) => t === y.allTags[i]);
+}
+
 function severityClass(vs: Violation[]): string {
   if (vs.some((v) => v.severity === 'error')) return 'row--error';
   return vs.length > 0 ? 'row--warning' : '';
@@ -69,7 +85,7 @@ function dragProps(zone: Zone, cardId: string) {
 }
 
 function TagEditor({ zone, entry, allTags }: { zone: Zone; entry: DeckEntry; allTags: string[] }) {
-  const { setTags } = useDecks();
+  const { setTags } = useDeckActions();
   const [text, setText] = useState('');
   const listId = `tags-${entry.card.id}`;
   const add = () => {
@@ -107,8 +123,8 @@ function Badges({ card, ctx }: { card: DeckEntry['card']; ctx: RowCtx }) {
   );
 }
 
-function DeckRow({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
-  const { setQty, removeCard, setFinish, moveCard } = useDecks();
+function DeckRowImpl({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
+  const { setQty, removeCard, setFinish, moveCard } = useDeckActions();
   const [tagging, setTagging] = useState(false);
   const { zone } = ctx;
   const { card } = entry;
@@ -160,8 +176,8 @@ function DeckRow({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
   );
 }
 
-function VisualCard({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
-  const { setQty, removeCard } = useDecks();
+function VisualCardImpl({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
+  const { setQty, removeCard } = useDeckActions();
   const { zone } = ctx;
   const { card } = entry;
   const vs = ctx.violations(card.id);
@@ -184,8 +200,8 @@ function VisualCard({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
   );
 }
 
-function TextLine({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
-  const { setQty, removeCard } = useDecks();
+function TextLineImpl({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
+  const { setQty, removeCard } = useDeckActions();
   const vs = ctx.violations(entry.card.id);
   return (
     <li className={`textline ${severityClass(vs)}`} {...dragProps(ctx.zone, entry.card.id)}>
@@ -195,6 +211,10 @@ function TextLine({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
     </li>
   );
 }
+
+const DeckRow = memo(DeckRowImpl, sameRow);
+const VisualCard = memo(VisualCardImpl, sameRow);
+const TextLine = memo(TextLineImpl, sameRow);
 
 interface Props {
   validation: ValidationResult;
