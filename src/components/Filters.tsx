@@ -10,13 +10,15 @@ interface Props {
   filters: FilterState;
   onChange: (patch: Partial<FilterState>) => void;
   onReset: () => void;
+  /** Automatisch angehängte Bedingungen (nur Anzeige) */
+  extras?: string;
 }
 
 const COLOR_NAMES: Record<FilterColor, string> = { W: 'Weiß', U: 'Blau', B: 'Schwarz', R: 'Rot', G: 'Grün', C: 'Farblos' };
 const RARITY_NAMES: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', mythic: 'Mythic' };
 const CMC_OPS: CmcOp[] = ['=', '<=', '>=', '<', '>'];
 
-export function Filters({ filters, onChange, onReset }: Props) {
+export function Filters({ filters, onChange, onReset, extras = '' }: Props) {
   const [sets, setSets] = useState<SetInfo[]>([]);
   const [setsState, setSetsState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [setsError, setSetsError] = useState('');
@@ -122,7 +124,7 @@ export function Filters({ filters, onChange, onReset }: Props) {
 
       <div className="filters__footer">
         <code className="querystring" aria-label="Erzeugter Scryfall-Query">
-          {query || '(leer)'} <span className="muted">· order={filters.order}</span>
+          {query || '(leer)'}{extras && <span className="auto"> {extras}</span>} <span className="muted">· order={filters.order}</span>
         </code>
         <button type="button" onClick={onReset}>Zurücksetzen</button>
       </div>

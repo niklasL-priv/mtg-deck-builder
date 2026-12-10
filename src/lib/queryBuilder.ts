@@ -95,11 +95,45 @@ export function buildQuery(f: Filters): string {
   return parts.join(' ');
 }
 
+/** Kontext des aktiven Decks für automatische Zusatzfilter. */
+export interface DeckContext {
+  /** Scryfall-Formatschlüssel des Deck-Formats (z. B. "modern"); undefined bei Freiform */
+  legalityKey?: string;
+  /** Farbidentität des Commanders; undefined/null = kein Commander gewählt */
+  commanderIdentity?: string[] | null;
+}
+
+export interface SearchOptions {
+  restrictFormat: boolean;
+  restrictIdentity: boolean;
+  lang: 'en' | 'de';
+}
+
+export const defaultSearchOptions: SearchOptions = { restrictFormat: true, restrictIdentity: true, lang: 'en' };
+
+/** Automatische Zusatzbedingungen (Format-Legalität, Commander-Farbidentität, Sprache). */
+export function extraClauses(ctx: DeckContext | undefined, opts: SearchOptions): string[] {
+  const out: string[] = [];
+  if (opts.restrictFormat && ctx?.legalityKey) out.push(`f:${ctx.legalityKey}`);
+  if (opts.restrictIdentity && ctx?.commanderIdentity) {
+    const letters = COLOR_ORDER.filter((c) => c !== 'C' && ctx.commanderIdentity?.includes(c)).join('').toLowerCase();
+    out.push(`id<=${letters || 'c'}`);
+  }
+  if (opts.lang === 'de') out.push('lang:de');
+  return out;
+}
+
 export interface BuiltSearch {
   q: string;
   order: SortOrder;
+  /** Nur die Zusatzbedingungen (zur Anzeige) */
+  extras: string;
+  /** Query ohne Zusatzbedingungen; leer = nichts gesucht */
+  base: string;
 }
 
-export function buildSearch(f: Filters): BuiltSearch {
-  return { q: buildQuery(f), order: f.order };
+export function buildSearch(f: Filters, ctx?: DeckContext, opts: SearchOptions = { ...defaultSearchOptions, restrictFormat: false, restrictIdentity: false }): BuiltSearch {
+  const base = buildQuery(f);
+  const extras = extraClauses(ctx, opts).join(' ');
+  return { q: [base, extras].filter(Boolean).join(' '), order: f.order, extras, base };
 }

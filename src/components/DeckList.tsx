@@ -1,10 +1,10 @@
-import { useMemo, useState, type DragEvent } from 'react';
+import { useMemo, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { useCheapest } from '../hooks/useCheapest';
 import { useCollection } from '../hooks/useCollection';
 import { useDecks } from '../hooks/useDecks';
 import { usePriceHistory } from '../hooks/usePriceHistory';
 import { usePersistentState } from '../hooks/usePersistentState';
-import { availableFinishes, manaCost } from '../lib/cardUtils';
+import { availableFinishes, displayName, manaCost } from '../lib/cardUtils';
 import { deckOwnership, nameKey } from '../lib/collection';
 import { playedEntries } from '../lib/deckOps';
 import { countCards, groupEntries, type GroupMode } from '../lib/deckStats';
@@ -49,6 +49,12 @@ function ViolationMark({ vs }: { vs: Violation[] }) {
   if (vs.length === 0) return null;
   const text = vs.map((v) => v.message).join('\n');
   return <span className="vmark" title={text} role="img" aria-label={text}>{vs.some((v) => v.severity === 'error') ? '⚠' : '!'}</span>;
+}
+
+function qtyKeys(e: KeyboardEvent, inc: () => void, dec: () => void, del: () => void) {
+  if (e.key === '+' || e.key === '=') { e.preventDefault(); inc(); }
+  else if (e.key === '-') { e.preventDefault(); dec(); }
+  else if (e.key === 'Delete') { e.preventDefault(); del(); }
 }
 
 function dragProps(zone: Zone, cardId: string) {
@@ -121,7 +127,7 @@ function DeckRow({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
         <button type="button" onClick={() => setQty(zone, card.id, entry.qty + 1)} aria-label={`Eine Kopie ${card.name} hinzufügen`}>+</button>
       </span>
       <span className="row__name">
-        <HoverCard card={card} className="row__title"><span tabIndex={0}>{card.name}</span> <ViolationMark vs={vs} /></HoverCard>
+        <HoverCard card={card} className="row__title"><span tabIndex={0} title={displayName(card) !== card.name ? card.name : undefined} aria-label={`${displayName(card)}, ${entry.qty}×. Plus und Minus ändern die Anzahl, Entf entfernt.`} onKeyDown={(e) => qtyKeys(e, () => setQty(zone, card.id, entry.qty + 1), () => setQty(zone, card.id, entry.qty - 1), () => removeCard(zone, card.id))}>{displayName(card)}</span> <ViolationMark vs={vs} /></HoverCard>
         <small className="muted">{card.set.toUpperCase()} #{card.collector_number} · {plainMana(manaCost(card))}</small>
         <Badges card={card} ctx={ctx} />
         {entry.tags.length > 0 && !tagging && <span className="tags">{entry.tags.map((t) => <span key={t} className="tag">{t}</span>)}</span>}
@@ -177,11 +183,12 @@ function VisualCard({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
 }
 
 function TextLine({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
+  const { setQty, removeCard } = useDecks();
   const vs = ctx.violations(entry.card.id);
   return (
     <li className={`textline ${severityClass(vs)}`} {...dragProps(ctx.zone, entry.card.id)}>
       <span className="textline__qty">{entry.qty}</span>{' '}
-      <HoverCard card={entry.card}><span tabIndex={0}>{entry.card.name}</span></HoverCard>
+      <HoverCard card={entry.card}><span tabIndex={0} onKeyDown={(e) => qtyKeys(e, () => setQty(ctx.zone, entry.card.id, entry.qty + 1), () => setQty(ctx.zone, entry.card.id, entry.qty - 1), () => removeCard(ctx.zone, entry.card.id))}>{displayName(entry.card)}</span></HoverCard>
       {entry.finish !== 'nonfoil' && <span className="muted small"> *{entry.finish === 'foil' ? 'F' : 'E'}*</span>} <ViolationMark vs={vs} />
     </li>
   );

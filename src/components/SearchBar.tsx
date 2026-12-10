@@ -40,6 +40,8 @@ export function SearchBar({ value, onChange, onSubmit, busy }: Props) {
         onSubmit();
       }
     } else if (e.key === 'Escape') {
+      // Esc schließt nur die Vorschläge; das native Leeren des Suchfelds (type=search) verhindern
+      if (showList) e.preventDefault();
       setOpen(false);
       setActive(-1);
     }
@@ -48,6 +50,7 @@ export function SearchBar({ value, onChange, onSubmit, busy }: Props) {
   return (
     <div className="searchbar">
       <input
+        id="search-input"
         type="search"
         role="combobox"
         aria-expanded={showList}

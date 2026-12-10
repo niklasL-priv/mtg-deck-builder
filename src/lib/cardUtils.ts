@@ -36,6 +36,11 @@ export function frontTypeLine(card: Card): string {
 }
 
 /** Vorderseitenname ("Fire // Ice" -> "Fire"). */
+/** Anzeigename: gedruckter (z. B. deutscher) Name, falls vorhanden; die Identität bleibt `card.name`. */
+export function displayName(card: Card): string {
+  return card.lang && card.lang !== 'en' && card.printed_name ? card.printed_name : card.name;
+}
+
 export function frontName(name: string): string {
   return name.split('//')[0]?.trim() ?? name;
 }

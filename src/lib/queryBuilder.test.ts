@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuery, buildSearch, colorClause, emptyFilters, type Filters } from './queryBuilder';
+import { buildQuery, buildSearch, colorClause, defaultSearchOptions, emptyFilters, type Filters } from './queryBuilder';
 
 const f = (p: Partial<Filters>): Filters => ({ ...emptyFilters, ...p });
 
@@ -52,6 +52,20 @@ describe('buildQuery', () => {
     expect(q).toBe('goblin c=r t:creature cmc<=2 r:common f:pauper s:a25 o:haste eur<=1');
   });
   it('buildSearch liefert Sortierung', () => {
-    expect(buildSearch(f({ text: 'x', order: 'eur' }))).toEqual({ q: 'x', order: 'eur' });
+    expect(buildSearch(f({ text: 'x', order: 'eur' }))).toEqual({ q: 'x', order: 'eur', extras: '', base: 'x' });
+  });
+  it('Zusatzfilter: Format, Commander-Farbidentität, Sprache (abschaltbar)', () => {
+    const ctx = { legalityKey: 'commander', commanderIdentity: ['U', 'W'] };
+    const on = buildSearch(f({ text: 'draw' }), ctx, { ...defaultSearchOptions, lang: 'de' });
+    expect(on.q).toBe('draw f:commander id<=wu lang:de');
+    expect(on.extras).toBe('f:commander id<=wu lang:de');
+    expect(on.base).toBe('draw');
+    expect(buildSearch(f({ text: 'draw' }), ctx, { restrictFormat: false, restrictIdentity: false, lang: 'en' }).q).toBe('draw');
+    expect(buildSearch(f({ text: 'draw' }), { legalityKey: 'modern' }, defaultSearchOptions).q).toBe('draw f:modern');
+  });
+  it('farblose Commander-Identität und fehlender Commander', () => {
+    expect(buildSearch(f({ text: 'x' }), { commanderIdentity: [] }, defaultSearchOptions).q).toBe('x id<=c');
+    expect(buildSearch(f({ text: 'x' }), { commanderIdentity: null }, defaultSearchOptions).q).toBe('x');
+    expect(buildSearch(f({}), { legalityKey: 'modern' }, defaultSearchOptions).base).toBe('');
   });
 });

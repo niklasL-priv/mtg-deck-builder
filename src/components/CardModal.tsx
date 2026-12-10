@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Card } from '../types/scryfall';
 import type { Zone } from '../types/deck';
+import { displayName } from '../lib/cardUtils';
 import { formatEur, unitPrice } from '../lib/price';
 import { CardImage } from './CardImage';
 
@@ -32,7 +33,7 @@ export function CardModal({ card, onClose, onAdd }: Props) {
         <button ref={closeRef} type="button" className="modal__close" onClick={onClose} aria-label="Schließen">✕</button>
         <CardImage card={card} size="large" lazy={false} className="modal__image" />
         <div className="modal__info">
-          <h2>{card.name}</h2>
+          <h2>{displayName(card)}</h2>{displayName(card) !== card.name && <p className="muted small">{card.name}</p>}
           <p className="muted">{card.type_line}</p>
           <p className="muted">{card.set_name} ({card.set.toUpperCase()}) #{card.collector_number} · {card.rarity}</p>
           <dl className="prices">
