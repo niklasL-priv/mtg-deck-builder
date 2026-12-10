@@ -8,8 +8,25 @@ export interface ImageUris {
   large?: string;
 }
 
+export type Finish = 'nonfoil' | 'foil' | 'etched';
+
+/** Aus dem Oracle-Text abgeleitete Deckbau-Regeln (der Text selbst wird nicht gespeichert). */
+export interface CardRules {
+  /** „A deck can have any number of cards named …“ */
+  anyNumber?: boolean;
+  /** „A deck can have up to N cards named …“ */
+  maxCopies?: number;
+  canBeCommander?: boolean;
+  /** Plain „Partner“ oder „Partner—Gruppe“ */
+  partnerGroup?: string;
+  partnerWith?: string;
+  chooseBackground?: boolean;
+  friendsForever?: boolean;
+}
+
 export interface CardFace {
   name: string;
+  oracle_text?: string;
   mana_cost?: string;
   type_line?: string;
   image_uris?: ImageUris;
@@ -22,6 +39,16 @@ export interface Prices {
 
 export interface Card {
   id: string;
+  lang?: string;
+  printed_name?: string;
+  released_at?: string;
+  oracle_text?: string;
+  keywords?: string[];
+  produced_mana?: string[];
+  /** Format -> legal | not_legal | banned | restricted */
+  legalities?: Record<string, string>;
+  finishes?: Finish[];
+  rules?: CardRules;
   oracle_id?: string;
   name: string;
   set: string;

@@ -1,4 +1,4 @@
-import type { Card } from '../types/scryfall';
+import type { Card, Finish } from '../types/scryfall';
 import type { DeckEntry } from '../types/deck';
 
 export type PriceSource = 'eur' | 'eur_foil';
@@ -15,10 +15,12 @@ function toNumber(s: string | null | undefined): number | null {
 }
 
 /**
- * Einzelpreis: normal `eur` (Fallback `eur_foil`), bei Foil `eur_foil` (Fallback `eur`).
+ * Einzelpreis: nonfoil `eur` (Fallback `eur_foil`); foil und etched `eur_foil` (Fallback `eur`).
+ * Scryfall liefert keinen Etched-Preis in EUR, daher gilt für Etched der Foil-Preis.
  * `null` = kein Preis vorhanden.
  */
-export function unitPrice(card: Card, foil: boolean): UnitPrice | null {
+export function unitPrice(card: Card, finish: Finish): UnitPrice | null {
+  const foil = finish !== 'nonfoil';
   const eur = toNumber(card.prices?.eur);
   const foilPrice = toNumber(card.prices?.eur_foil);
   const order: [PriceSource, number | null][] = foil
@@ -30,7 +32,7 @@ export function unitPrice(card: Card, foil: boolean): UnitPrice | null {
 
 /** Zeilensumme in Cent-genauer Arithmetik; `null` ohne Preis. */
 export function lineTotal(entry: DeckEntry): number | null {
-  const p = unitPrice(entry.card, entry.foil);
+  const p = unitPrice(entry.card, entry.finish);
   return p ? Math.round(p.value * 100 * entry.qty) / 100 : null;
 }
 
@@ -47,7 +49,7 @@ export function sumEntries(entries: DeckEntry[]): PriceSum {
   let cards = 0;
   for (const e of entries) {
     cards += e.qty;
-    const p = unitPrice(e.card, e.foil);
+    const p = unitPrice(e.card, e.finish);
     if (p) cents += Math.round(p.value * 100) * e.qty;
     else missing += e.qty;
   }
@@ -64,11 +66,11 @@ export function combineSums(...sums: PriceSum[]): PriceSum {
 }
 
 /** Günstigster Druck mit Preis; bei Gleichstand der erste in der Liste. */
-export function cheapestPrint(prints: Card[], foil: boolean): Card | null {
+export function cheapestPrint(prints: Card[], finish: Finish): Card | null {
   let best: Card | null = null;
   let bestPrice = Infinity;
   for (const c of prints) {
-    const p = unitPrice(c, foil);
+    const p = unitPrice(c, finish);
     if (p && p.value < bestPrice) {
       best = c;
       bestPrice = p.value;

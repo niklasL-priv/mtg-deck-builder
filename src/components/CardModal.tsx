@@ -22,8 +22,8 @@ export function CardModal({ card, onClose, onAdd }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const eur = unitPrice(card, false);
-  const foil = unitPrice(card, true);
+  const eur = unitPrice(card, 'nonfoil');
+  const foil = unitPrice(card, 'foil');
   const cm = card.purchase_uris?.cardmarket;
 
   return (
@@ -42,6 +42,7 @@ export function CardModal({ card, onClose, onAdd }: Props) {
           <div className="modal__actions">
             <button type="button" className="primary" onClick={() => onAdd(card, 'main')}>+ Main</button>
             <button type="button" onClick={() => onAdd(card, 'side')}>+ Sideboard</button>
+            <button type="button" onClick={() => onAdd(card, 'maybe')}>+ Maybe</button>
             <button type="button" onClick={() => onAdd(card, 'commander')}>+ Commander</button>
           </div>
           {cm && <a href={cm} target="_blank" rel="noopener noreferrer">Auf Cardmarket ansehen ↗</a>}

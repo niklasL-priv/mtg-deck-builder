@@ -2,6 +2,8 @@ import type { DeckEntry } from '../types/deck';
 import type { ColorSymbol } from '../types/scryfall';
 import { frontTypeLine, manaCost } from './cardUtils';
 
+export const CURVE_MAX = 7;
+
 export type TypeGroup =
   | 'creature' | 'instant' | 'sorcery' | 'artifact' | 'enchantment' | 'planeswalker' | 'land' | 'other';
 
@@ -34,33 +36,65 @@ export function typeGroup(typeLine: string): TypeGroup {
 }
 
 export interface EntryGroup {
-  group: TypeGroup;
+  group: string;
   label: string;
   count: number;
   entries: DeckEntry[];
 }
 
-export function groupEntries(entries: DeckEntry[]): EntryGroup[] {
-  const buckets = new Map<TypeGroup, DeckEntry[]>();
-  for (const e of entries) {
-    const g = typeGroup(frontTypeLine(e.card));
-    const list = buckets.get(g) ?? [];
-    list.push(e);
-    buckets.set(g, list);
+export type GroupMode = 'type' | 'cmc' | 'color' | 'tag';
+
+const COLOR_LABEL: Record<string, string> = { W: 'Weiß', U: 'Blau', B: 'Schwarz', R: 'Rot', G: 'Grün' };
+const COLOR_KEYS = ['W', 'U', 'B', 'R', 'G'];
+
+interface Bucket { key: string; label: string; order: number }
+
+function bucketFor(e: DeckEntry, mode: GroupMode): Bucket {
+  const tg = typeGroup(frontTypeLine(e.card));
+  switch (mode) {
+    case 'type':
+      return { key: tg, label: GROUP_LABEL[tg], order: GROUP_ORDER.indexOf(tg) };
+    case 'cmc': {
+      if (tg === 'land') return { key: 'land', label: GROUP_LABEL.land, order: 99 };
+      const n = Math.min(Math.floor(e.card.cmc), CURVE_MAX);
+      return { key: `cmc${n}`, label: n === CURVE_MAX ? `Manawert ${n}+` : `Manawert ${n}`, order: n };
+    }
+    case 'color': {
+      if (tg === 'land') return { key: 'land', label: GROUP_LABEL.land, order: 99 };
+      const colors = e.card.colors ?? e.card.color_identity ?? [];
+      if (colors.length === 0) return { key: 'colorless', label: 'Farblos', order: 7 };
+      if (colors.length > 1) return { key: 'multi', label: 'Mehrfarbig', order: 6 };
+      const c = colors[0] ?? 'W';
+      return { key: c, label: COLOR_LABEL[c] ?? c, order: COLOR_KEYS.indexOf(c) };
+    }
+    case 'tag': {
+      const t = e.tags[0];
+      return t ? { key: `tag:${t.toLowerCase()}`, label: t, order: 0 } : { key: 'notag', label: 'Ohne Tag', order: 1 };
+    }
   }
-  return GROUP_ORDER.flatMap((group) => {
-    const list = buckets.get(group);
-    if (!list) return [];
-    const sorted = [...list].sort((a, b) => a.card.cmc - b.card.cmc || a.card.name.localeCompare(b.card.name));
-    return [{ group, label: GROUP_LABEL[group], count: sorted.reduce((n, e) => n + e.qty, 0), entries: sorted }];
-  });
+}
+
+/** Gruppiert Einträge; innerhalb der Gruppe nach CMC, dann Name sortiert. Tag-Gruppierung nutzt das erste Tag. */
+export function groupEntries(entries: DeckEntry[], mode: GroupMode = 'type'): EntryGroup[] {
+  const buckets = new Map<string, { b: Bucket; list: DeckEntry[] }>();
+  for (const e of entries) {
+    const b = bucketFor(e, mode);
+    const cur = buckets.get(b.key) ?? { b, list: [] };
+    cur.list.push(e);
+    buckets.set(b.key, cur);
+  }
+  return [...buckets.values()]
+    .sort((x, y) => x.b.order - y.b.order || x.b.label.localeCompare(y.b.label))
+    .map(({ b, list }) => {
+      const sorted = [...list].sort((a, c) => a.card.cmc - c.card.cmc || a.card.name.localeCompare(c.card.name));
+      return { group: b.key, label: b.label, count: sorted.reduce((n, e) => n + e.qty, 0), entries: sorted };
+    });
 }
 
 export function countCards(entries: DeckEntry[]): number {
   return entries.reduce((n, e) => n + e.qty, 0);
 }
 
-export const CURVE_MAX = 7;
 
 /** Manakurve ohne Länder; Index 7 = "7+". */
 export function manaCurve(entries: DeckEntry[]): number[] {

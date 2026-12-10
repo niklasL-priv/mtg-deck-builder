@@ -3,7 +3,7 @@ import { describeError, getPrints, isAbortError } from '../api/scryfall';
 import { cheapestPrint, unitPrice } from '../lib/price';
 import type { DeckEntry, Zone } from '../types/deck';
 import type { Card } from '../types/scryfall';
-import { useDecks } from './useDecks';
+import { useDecks, type Replacement } from './useDecks';
 
 export type CheapestOutcome =
   | { kind: 'replaced'; from: Card; to: Card; saving: number }
@@ -23,7 +23,7 @@ export interface DeckCheapestSummary {
 
 /** "Günstigste Version": lädt alle Drucke (`unique:prints order:eur`) und stellt um. */
 export function useCheapest() {
-  const { replaceCard, activeDeck } = useDecks();
+  const { replaceMany, activeDeck } = useDecks();
 
   const forEntry = useCallback(
     async (
@@ -31,6 +31,7 @@ export function useCheapest() {
       entry: DeckEntry,
       signal?: AbortSignal,
       printsCache?: Map<string, Card[]>,
+      apply = true,
     ): Promise<CheapestOutcome> => {
       try {
         let prints = printsCache?.get(entry.card.name);
@@ -38,22 +39,22 @@ export function useCheapest() {
           prints = await getPrints(entry.card.name, signal);
           printsCache?.set(entry.card.name, prints);
         }
-        const best = cheapestPrint(prints, entry.foil);
+        const best = cheapestPrint(prints, entry.finish);
         if (!best) return { kind: 'noPrice' };
-        const oldP = unitPrice(entry.card, entry.foil)?.value;
-        const newP = unitPrice(best, entry.foil)?.value ?? 0;
+        const oldP = unitPrice(entry.card, entry.finish)?.value;
+        const newP = unitPrice(best, entry.finish)?.value ?? 0;
         if (best.id === entry.card.id || (oldP !== undefined && oldP <= newP)) {
           // Aktuellen Druck mit frischen Preisdaten behalten, wenn er nicht teurer ist.
           return { kind: 'already' };
         }
-        replaceCard(zone, entry.card.id, best);
+        if (apply) replaceMany([{ zone, oldId: entry.card.id, card: best }]);
         return { kind: 'replaced', from: entry.card, to: best, saving: Math.max(0, ((oldP ?? newP) - newP) * entry.qty) };
       } catch (e) {
         if (isAbortError(e)) throw e;
         return { kind: 'error', message: describeError(e) };
       }
     },
-    [replaceCard],
+    [replaceMany],
   );
 
   const forDeck = useCallback(
@@ -62,12 +63,14 @@ export function useCheapest() {
         activeDeck[zone].map((entry) => ({ zone, entry })),
       );
       const cache = new Map<string, Card[]>();
+      const replacements: Replacement[] = [];
       const summary: DeckCheapestSummary = { replaced: 0, unchanged: 0, noPrice: 0, errors: 0, saving: 0, cancelled: false };
       onProgress(0, jobs.length);
       for (const [i, job] of jobs.entries()) {
         try {
-          const r = await forEntry(job.zone, job.entry, signal, cache);
+          const r = await forEntry(job.zone, job.entry, signal, cache, false);
           if (r.kind === 'replaced') {
+            replacements.push({ zone: job.zone, oldId: job.entry.card.id, card: r.to });
             summary.replaced++;
             summary.saving += r.saving;
           } else if (r.kind === 'already') summary.unchanged++;
@@ -82,9 +85,10 @@ export function useCheapest() {
         }
         onProgress(i + 1, jobs.length);
       }
+      replaceMany(replacements); // ein einziger Undo-Schritt
       return summary;
     },
-    [activeDeck, forEntry],
+    [activeDeck, forEntry, replaceMany],
   );
 
   return { forEntry, forDeck };

@@ -8,14 +8,16 @@ interface Props {
   /** Lazy Loading (Standard). Für Modal ausschalten. */
   lazy?: boolean;
   className?: string;
+  /** Umdrehen-Button für Doppelseiter anzeigen (Standard: ja) */
+  flip?: boolean;
 }
 
 /** Kartenbild im Originalformat (nie beschnitten/verzerrt), mit Umdrehen-Button für Doppelseiter. */
-export function CardImage({ card, size = 'normal', lazy = true, className = '' }: Props) {
+export function CardImage({ card, size = 'normal', lazy = true, className = '', flip = true }: Props) {
   const [face, setFace] = useState(0);
   const faces = faceImages(card).length;
   const url = imageUrl(card, face, size);
-  const flippable = isDoubleFaced(card);
+  const flippable = flip && isDoubleFaced(card);
   const faceName = card.card_faces?.[face]?.name ?? card.name;
 
   return (

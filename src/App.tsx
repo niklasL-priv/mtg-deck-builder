@@ -6,11 +6,13 @@ import { DeckManager } from './components/DeckManager';
 import { DeckStats } from './components/DeckStats';
 import { Filters } from './components/Filters';
 import { ImportExport } from './components/ImportExport';
+import { FormatPanel } from './components/FormatPanel';
 import { PriceSummary } from './components/PriceSummary';
 import { SearchBar } from './components/SearchBar';
 import { useCardSearch } from './hooks/useCardSearch';
 import { useDecks } from './hooks/useDecks';
 import { countCards } from './lib/deckStats';
+import { validateDeck } from './lib/validation';
 import { buildSearch, emptyFilters, type Filters as FilterState } from './lib/queryBuilder';
 import type { Zone } from './types/deck';
 import type { Card } from './types/scryfall';
@@ -49,6 +51,7 @@ export function App() {
     return m;
   }, [activeDeck]);
 
+  const validation = useMemo(() => validateDeck(activeDeck), [activeDeck]);
   const add = (card: Card, zone: Zone) => addCard(zone, card);
   const deckSize = countCards(activeDeck.main) + countCards(activeDeck.side) + countCards(activeDeck.commander);
 
@@ -91,8 +94,9 @@ export function App() {
 
         <section className="pane pane--deck" aria-label="Deck">
           <DeckManager />
+          <FormatPanel validation={validation} />
           <PriceSummary />
-          <DeckList />
+          <DeckList validation={validation} />
           <DeckStats />
           <ImportExport />
         </section>

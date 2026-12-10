@@ -24,7 +24,7 @@ export function ImportExport() {
     setError(null);
     if (parsed.lines.length === 0) {
       setError('Keine Karten erkannt. Erwartetes Format: „4 Lightning Bolt“ oder „1 Sol Ring (C21) 263“.');
-      if (parsed.unparsed.length > 0) setReport({ entries: { main: [], side: [], commander: [] }, notFound: [], fallbackPrint: [], unparsed: parsed.unparsed, imported: 0 });
+      if (parsed.unparsed.length > 0) setReport({ entries: { main: [], side: [], commander: [], maybe: [] }, notFound: [], fallbackPrint: [], unparsed: parsed.unparsed, imported: 0 });
       return;
     }
     const ctrl = new AbortController();
@@ -32,7 +32,7 @@ export function ImportExport() {
     setBusy({ done: 0, total: parsed.lines.length });
     try {
       const res = await resolveImport(parsed, { signal: ctrl.signal, onProgress: (done, total) => setBusy({ done, total }) });
-      const imported = [...res.entries.main, ...res.entries.side, ...res.entries.commander].reduce((n, e) => n + e.qty, 0);
+      const imported = [...res.entries.main, ...res.entries.side, ...res.entries.commander, ...res.entries.maybe].reduce((n, e) => n + e.qty, 0);
       if (imported > 0) {
         if (asNew) createDeck('Importiertes Deck', res.entries);
         else addMany(activeDeck.id, res.entries);

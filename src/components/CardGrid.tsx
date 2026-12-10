@@ -56,7 +56,7 @@ export function CardGrid(p: Props) {
       <p className="muted results-count" aria-live="polite">{p.cards.length} von {p.total} Karten</p>
       <ul className="grid">
         {p.cards.map((card) => {
-          const price = unitPrice(card, false);
+          const price = unitPrice(card, 'nonfoil');
           const inDeck = p.deckCounts.get(card.id) ?? 0;
           return (
             <li key={card.id} className="tile">

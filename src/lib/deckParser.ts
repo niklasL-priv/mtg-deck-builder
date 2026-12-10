@@ -1,5 +1,5 @@
 import type { Card, CollectionIdentifier } from '../types/scryfall';
-import type { Zone } from '../types/deck';
+import type { Finish, Zone } from '../types/deck';
 import { frontName } from './cardUtils';
 
 export interface ParsedLine {
@@ -7,7 +7,7 @@ export interface ParsedLine {
   name: string;
   set?: string;
   collectorNumber?: string;
-  foil: boolean;
+  finish: Finish;
   zone: Zone;
   /** Originalzeile (für Fehlermeldungen) */
   raw: string;
@@ -29,6 +29,8 @@ const HEADERS: Record<string, Zone> = {
   side: 'side',
   companion: 'side',
   commander: 'commander',
+  maybeboard: 'maybe',
+  maybe: 'maybe',
 };
 
 const CARD_LINE =
@@ -67,7 +69,7 @@ export function parseDeckList(text: string): ParsedDeck {
       unparsed.push(line);
       continue;
     }
-    const foil = /\*[Ff]\*\s*$/.test(line);
+    const finish: Finish = /\*[Ff]\*\s*$/.test(line) ? 'foil' : /\*[Ee]\*\s*$/.test(line) ? 'etched' : 'nonfoil';
     seenCard = true;
     const lineZone: Zone = isSb ? 'side' : zone;
     if (m) {
@@ -76,12 +78,12 @@ export function parseDeckList(text: string): ParsedDeck {
         name: (m[2] ?? '').trim(),
         set: m[3]?.toLowerCase(),
         collectorNumber: m[4],
-        foil,
+        finish,
         zone: lineZone,
         raw: line,
       });
     } else {
-      lines.push({ qty: 1, name: line, foil: false, zone: lineZone, raw: line });
+      lines.push({ qty: 1, name: line, finish: 'nonfoil', zone: lineZone, raw: line });
     }
   }
   return { lines: mergeLines(lines), unparsed };
@@ -90,7 +92,7 @@ export function parseDeckList(text: string): ParsedDeck {
 function mergeLines(lines: ParsedLine[]): ParsedLine[] {
   const map = new Map<string, ParsedLine>();
   for (const l of lines) {
-    const key = [l.zone, l.name.toLowerCase(), l.set ?? '', l.collectorNumber ?? '', l.foil].join('|');
+    const key = [l.zone, l.name.toLowerCase(), l.set ?? '', l.collectorNumber ?? '', l.finish].join('|');
     const prev = map.get(key);
     if (prev) prev.qty += l.qty;
     else map.set(key, { ...l });
@@ -137,19 +139,20 @@ export function matchCard(line: ParsedLine, cards: Card[]): Card | undefined {
 export interface ExportEntry {
   card: Card;
   qty: number;
-  foil: boolean;
+  finish: Finish;
 }
 
 export interface ExportInput {
   main: ExportEntry[];
   side: ExportEntry[];
   commander: ExportEntry[];
+  maybe?: ExportEntry[];
 }
 
 function exportLine(e: ExportEntry, withPrinting: boolean): string {
   const base = `${e.qty} ${e.card.name}`;
   const printing = withPrinting ? ` (${e.card.set.toUpperCase()}) ${e.card.collector_number}` : '';
-  return base + printing + (e.foil ? ' *F*' : '');
+  return base + printing + (e.finish === 'foil' ? ' *F*' : e.finish === 'etched' ? ' *E*' : '');
 }
 
 export function formatDeckList(deck: ExportInput, withPrinting = true): string {
@@ -161,5 +164,6 @@ export function formatDeckList(deck: ExportInput, withPrinting = true): string {
     blocks.push((deck.commander.length > 0 ? ['Deck', ...body] : body).join('\n'));
   }
   if (deck.side.length > 0) blocks.push(['Sideboard', ...section(deck.side)].join('\n'));
+  if (deck.maybe && deck.maybe.length > 0) blocks.push(['Maybeboard', ...section(deck.maybe)].join('\n'));
   return blocks.join('\n\n');
 }

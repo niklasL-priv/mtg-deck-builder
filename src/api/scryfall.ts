@@ -21,7 +21,8 @@ const BASE_URL = 'https://api.scryfall.com';
 export const MIN_INTERVAL_MS = 100;
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_RETRIES = 4;
-const LS_PREFIX = 'mtg:api:';
+const LS_PREFIX = 'mtg:api:v2:';
+const LEGACY_LS_PREFIX = 'mtg:api:'; // Cache-Format v1 (ohne Legalitäten/Finishes) wird verworfen
 /** Größere Antworten bleiben nur im Speicher, um localStorage (~5 MB) nicht zu sprengen. */
 const MAX_PERSIST_BYTES = 400_000;
 export const COLLECTION_BATCH = 75;
@@ -172,6 +173,7 @@ function cacheSet(key: string, value: unknown): void {
 /** Entfernt abgelaufene Einträge; mit `all` den kompletten API-Cache. */
 export function pruneCache(all = false): void {
   const now = Date.now();
+  for (const k of storageKeys(LEGACY_LS_PREFIX)) if (!k.startsWith(LS_PREFIX)) storageRemove(k);
   for (const k of storageKeys(LS_PREFIX)) {
     if (all) {
       storageRemove(k);

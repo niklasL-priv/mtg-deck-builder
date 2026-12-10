@@ -6,7 +6,7 @@ import { colorPips, countCards, groupEntries, manaCurve, typeGroup } from './dec
 const e = (name: string, type_line: string, cmc: number, mana_cost: string, qty = 1): DeckEntry => ({
   card: { id: name, name, set: 's', set_name: 's', collector_number: '1', rarity: 'common', layout: 'normal',
     cmc, type_line, mana_cost, prices: { eur: null, eur_foil: null } } as Card,
-  qty, foil: false, fetchedAt: 0,
+  qty, finish: 'nonfoil', tags: [], fetchedAt: 0,
 });
 
 describe('typeGroup', () => {

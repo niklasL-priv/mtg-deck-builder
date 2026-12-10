@@ -1,7 +1,7 @@
 import { getCollection } from '../api/scryfall';
 import type { DeckEntry, Zone } from '../types/deck';
 import type { Card, CollectionIdentifier } from '../types/scryfall';
-import { frontName } from './cardUtils';
+import { availableFinishes, frontName } from './cardUtils';
 import { identifierFor, matchCard, type ParsedDeck, type ParsedLine } from './deckParser';
 
 export interface ImportResult {
@@ -57,7 +57,7 @@ export async function resolveImport(
     }
   }
 
-  const entries: Record<Zone, DeckEntry[]> = { main: [], side: [], commander: [] };
+  const entries: Record<Zone, DeckEntry[]> = { main: [], side: [], commander: [], maybe: [] };
   const notFound: string[] = [];
   const now = Date.now();
   for (const line of parsed.lines) {
@@ -67,9 +67,10 @@ export async function resolveImport(
       continue;
     }
     const list = entries[line.zone];
-    const existing = list.find((e) => e.card.id === card.id && e.foil === line.foil);
+    const finish = availableFinishes(card).includes(line.finish) ? line.finish : (availableFinishes(card)[0] ?? 'nonfoil');
+    const existing = list.find((e) => e.card.id === card.id);
     if (existing) existing.qty += line.qty;
-    else list.push({ card, qty: line.qty, foil: line.foil, fetchedAt: now });
+    else list.push({ card, qty: line.qty, finish, tags: [], fetchedAt: now });
   }
   return { entries, notFound, fallbackPrint, unparsed: parsed.unparsed };
 }

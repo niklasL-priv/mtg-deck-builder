@@ -120,9 +120,6 @@ h1, h2, h3, h4 { margin: 0; }
 .row__name { grid-area: name; display: flex; flex-direction: column; min-width: 0; position: relative; }
 .row__title { font-weight: 600; cursor: default; width: fit-content; max-width: 100%; }
 .row__title small { font-weight: 400; }
-.row__preview { display: none; position: absolute; z-index: 30; left: 0; top: 100%; width: 230px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
-.row__title:hover .row__preview, .row__title:focus .row__preview { display: block; }
-.row__foil { grid-area: foil; font-size: .8rem; display: inline-flex; gap: .2rem; align-items: center; }
 .row__price { grid-area: price; text-align: right; font-size: .9rem; white-space: nowrap; }
 .row__total { grid-area: total; text-align: right; font-weight: 600; min-width: 4.5rem; white-space: nowrap; }
 .row__actions { grid-area: actions; display: flex; gap: .25rem; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
@@ -163,3 +160,53 @@ h1, h2, h3, h4 { margin: 0; }
 
 .filters__grid .inline { display: flex; margin: 0; }
 .filters__grid .inline input { flex: 1; min-width: 0; width: 100%; }
+
+/* ---- v2 / P1 ---- */
+.formatpanel { border: 1px solid var(--border); border-radius: 8px; padding: .6rem .8rem; display: flex; flex-direction: column; gap: .4rem; }
+.formatpanel__head { display: flex; gap: .8rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.formatpanel label { display: inline-flex; gap: .4rem; align-items: center; }
+.light { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
+.light__dot { width: .8rem; height: .8rem; border-radius: 50%; background: #2f9e44; box-shadow: 0 0 0 2px rgb(0 0 0 / .12); }
+.light--warning .light__dot { background: #f08c00; } .light--error .light__dot { background: #e03131; }
+.light--warning { color: #8a5300; } .light--error { color: #a61e1e; } .light--ok { color: #237a37; }
+.violations { list-style: none; margin: 0; padding: 0; font-size: .85rem; }
+.violation { padding: .15rem 0; } .violation--error { color: #a61e1e; } .violation--warning { color: #8a5300; }
+.vmark { color: #c92a2a; font-weight: 700; cursor: help; }
+.row--error { background: #fff0f0; box-shadow: inset 3px 0 #e03131; } .row--warning { background: #fff8e6; box-shadow: inset 3px 0 #f08c00; }
+.decklist__toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.tabs--visible { display: flex; margin: 0; }
+.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.zone { border-radius: 8px; padding: .2rem .4rem .5rem; margin: 0 -.4rem; }
+.zone--drop { outline: 2px dashed var(--accent); background: #eef3ff; }
+.zone--maybe h3 { color: var(--muted); }
+.row[draggable="true"], .vcard[draggable="true"], .textline[draggable="true"] { cursor: grab; }
+.row { grid-template-columns: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "qty name finish price total" ". actions actions actions actions" ". tags tags tags tags"; }
+.row__finish { grid-area: finish; max-width: 6.2rem; font-size: .8rem; padding: .15rem .25rem; }
+.row__tags { grid-area: tags; }
+.row__actions select { font-size: .75rem; padding: .1rem .2rem; width: auto; max-width: 8.5rem; }
+.tag { display: inline-flex; align-items: center; gap: .2rem; background: #e7ecff; color: #243a9e; border-radius: 999px; padding: 0 .5rem; font-size: .72rem; margin: .1rem .2rem .1rem 0; }
+.tag button { border: 0; background: none; padding: 0; line-height: 1; cursor: pointer; }
+.tageditor { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; } .tageditor input { font-size: .8rem; padding: .15rem .4rem; width: 8rem; }
+.hovercard-anchor { display: inline; }
+.hovercard { position: fixed; z-index: 100; pointer-events: none; box-shadow: 0 10px 30px rgb(0 0 0 / .45); display: block; }
+.row__title { font-weight: 600; width: fit-content; max-width: 100%; }
+.vstack { list-style: none; margin: 0; padding: .2rem 0 0; display: flex; flex-direction: column; width: 140px; --cw: 140px; }
+.group:has(> .vstack) { display: inline-block; vertical-align: top; margin-right: 1rem; }
+.vcard { position: relative; margin-top: calc(var(--cw) * 680 / 488 * -1 + 30px); }
+.vcard:first-child { margin-top: 0; }
+.vcard:hover, .vcard:focus-within { z-index: 5; }
+.vcard__strip { position: absolute; top: 0; left: 0; right: 0; height: 30px; display: flex; align-items: center; gap: .2rem; padding: 0 .2rem; background: linear-gradient(#0009, #0000); color: #fff; font-weight: 700; font-size: .8rem; }
+.vcard__strip .vmark { background: #fff; border-radius: 50%; padding: 0 .3rem; }
+.vcard__ctrl { margin-left: auto; display: none; gap: 2px; } .vcard:hover .vcard__ctrl, .vcard:focus-within .vcard__ctrl { display: inline-flex; }
+.vcard__ctrl button { padding: 0 .3rem; font-size: .75rem; line-height: 1.4; }
+.vcard.row--error::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px #e03131; pointer-events: none; }
+.vcard.row--warning::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px #f08c00; pointer-events: none; }
+.textlist { list-style: none; margin: 0; padding: 0; columns: 2 14rem; font-size: .9rem; } .textlist .textline { break-inside: avoid; padding: .05rem .2rem; border-radius: 4px; }
+.textline__qty { font-variant-numeric: tabular-nums; display: inline-block; min-width: 1.4rem; text-align: right; font-weight: 600; }
+.modal__box--col { flex-direction: column; width: min(560px, 96vw); }
+.prints { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow-y: auto; }
+.prints button { width: 100%; display: grid; grid-template-columns: 24px 1fr auto auto auto; gap: .5rem; align-items: center; text-align: left; border-radius: 0; border-width: 0 0 1px; }
+.prints button.is-current { background: #e7ecff; } .prints__price { font-weight: 600; text-align: right; } .prints__current { font-size: .7rem; background: var(--accent); color: #fff; border-radius: 999px; padding: 0 .4rem; }
+.prints__meta { font-size: .75rem; white-space: nowrap; }
+.setsymbol { width: 20px; height: 20px; }
+@media (max-width: 900px) { .hovercard { display: none; } }

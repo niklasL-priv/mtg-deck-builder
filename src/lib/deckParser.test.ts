@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Card } from '../types/scryfall';
+import type { Card, Finish } from '../types/scryfall';
 import { formatDeckList, identifierFor, matchCard, normalizeName, parseDeckList } from './deckParser';
 
 const card = (name: string, set = 'm10', cn = '146'): Card => ({
@@ -21,7 +21,11 @@ describe('parseDeckList', () => {
   });
   it('erkennt Foil-Markierung', () => {
     const [l] = parseDeckList('1 Lightning Bolt (M10) 146 *F*').lines;
-    expect(l).toMatchObject({ name: 'Lightning Bolt', foil: true });
+    expect(l).toMatchObject({ name: 'Lightning Bolt', finish: 'foil' });
+  });
+  it('erkennt Etched und Maybeboard', () => {
+    const r = parseDeckList('Deck\n1 A *E*\n\nMaybeboard\n1 B');
+    expect(r.lines.map((l) => [l.name, l.finish, l.zone])).toEqual([['A', 'etched', 'main'], ['B', 'nonfoil', 'maybe']]);
   });
   it('Leerzeile trennt Sideboard', () => {
     const r = parseDeckList('4 A\n3 B\n\n2 C\n1 D');
@@ -84,7 +88,7 @@ describe('Auflösung', () => {
 });
 
 describe('formatDeckList', () => {
-  const e = (name: string, qty: number, foil = false) => ({ card: card(name), qty, foil });
+  const e = (name: string, qty: number, foil = false) => ({ card: card(name), qty, finish: (foil ? 'foil' : 'nonfoil') as Finish });
   it('Main, Leerzeile, Sideboard', () => {
     const text = formatDeckList({ main: [e('A', 4), e('B', 1, true)], side: [e('C', 2)], commander: [] });
     expect(text).toBe('4 A (M10) 146\n1 B (M10) 146 *F*\n\nSideboard\n2 C (M10) 146');
