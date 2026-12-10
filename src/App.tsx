@@ -19,6 +19,8 @@ import type { Zone } from './types/deck';
 import type { Card } from './types/scryfall';
 
 const loadPriceAnalysis = () => import('./components/PriceAnalysis');
+const loadStats = () => import('./components/StatsPanel');
+const loadHand = () => import('./components/HandPanel');
 const loadCollection = () => import('./components/CollectionPanel');
 
 export function App() {
@@ -102,6 +104,8 @@ export function App() {
           <PriceSummary />
           <DeckList validation={validation} />
           <DeckStats />
+          <LazyPanel title="Erweiterte Statistik & Tags" loader={loadStats} />
+          <LazyPanel title="Starthand & Wahrscheinlichkeit" loader={loadHand} />
           <LazyPanel title="Preisanalyse & Verlauf" loader={loadPriceAnalysis} />
           <LazyPanel title="Sammlung („Habe ich schon“)" loader={loadCollection} />
           <ImportExport />

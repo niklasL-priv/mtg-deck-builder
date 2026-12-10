@@ -9,6 +9,7 @@ import { deckOwnership, nameKey } from '../lib/collection';
 import { playedEntries } from '../lib/deckOps';
 import { countCards, groupEntries, type GroupMode } from '../lib/deckStats';
 import { diffSnapshots, type PriceChange } from '../lib/priceHistory';
+import { templatesFor } from '../lib/tags';
 import { formatEur, lineTotal, unitPrice } from '../lib/price';
 import type { ValidationResult, Violation } from '../lib/validation';
 import type { DeckEntry, Finish, Zone } from '../types/deck';
@@ -203,7 +204,10 @@ export function DeckList({ validation }: Props) {
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
 
   const allTags = useMemo(
-    () => [...new Set([...activeDeck.main, ...activeDeck.side, ...activeDeck.commander, ...activeDeck.maybe].flatMap((e) => e.tags))].sort(),
+    () => [...new Set([
+      ...[...activeDeck.main, ...activeDeck.side, ...activeDeck.commander, ...activeDeck.maybe].flatMap((e) => e.tags),
+      ...templatesFor(activeDeck.format).map((t) => t.tag), // Vorlagen-Tags für Commander
+    ])].sort(),
     [activeDeck],
   );
 
