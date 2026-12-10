@@ -23,7 +23,7 @@ export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 /** Einträge bleiben so lange als Offline-Fallback erhalten (stale-if-error). */
 export const STALE_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_RETRIES = 4;
-const LS_PREFIX = 'mtg:api:v2:';
+const LS_PREFIX = 'mtg:api:v3:';
 const LEGACY_LS_PREFIX = 'mtg:api:'; // Cache-Format v1 (ohne Legalitäten/Finishes) wird verworfen
 /** Größere Antworten bleiben nur im Speicher, um localStorage (~5 MB) nicht zu sprengen. */
 const MAX_PERSIST_BYTES = 400_000;
@@ -295,9 +295,14 @@ export interface CardPage {
   total: number;
 }
 
+const slimListText = (raw: unknown): ScryfallList<Card> => {
+  const list = raw as ScryfallList<Card>;
+  return { ...list, data: list.data.map((c) => slimCard(c, { text: true })) };
+};
+
 const slimList = (raw: unknown): ScryfallList<Card> => {
   const list = raw as ScryfallList<Card>;
-  return { ...list, data: list.data.map(slimCard) };
+  return { ...list, data: list.data.map((c) => slimCard(c)) };
 };
 
 /** Suche mit Scryfall-Syntax. "Keine Treffer" (404) wird zu einer leeren Seite. */
@@ -306,7 +311,7 @@ export async function searchCards(p: SearchParams, signal?: AbortSignal): Promis
   if (p.order) qs.set('order', p.order);
   if (p.dir && p.dir !== 'auto') qs.set('dir', p.dir);
   try {
-    const res = await request<ScryfallList<Card>>(`/cards/search?${qs}`, { signal, transform: slimList });
+    const res = await request<ScryfallList<Card>>(`/cards/search?${qs}`, { signal, transform: slimListText });
     return { cards: res.data, hasMore: res.has_more, total: res.total_cards ?? res.data.length };
   } catch (e) {
     if (e instanceof ScryfallError && e.status === 404) return { cards: [], hasMore: false, total: 0 };

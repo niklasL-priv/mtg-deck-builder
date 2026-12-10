@@ -1,9 +1,11 @@
-import type { KeyboardEvent } from 'react';
+import { memo, type KeyboardEvent } from 'react';
 import type { Card } from '../types/scryfall';
 import type { Zone } from '../types/deck';
 import { displayName } from '../lib/cardUtils';
 import { formatEur, unitPrice } from '../lib/price';
 import { CardImage } from './CardImage';
+import { ContextMenu, useMenuState } from './ContextMenu';
+import { Icon } from './Icon';
 
 interface Props {
   cards: Card[];
@@ -43,84 +45,91 @@ function gridKeys(e: KeyboardEvent<HTMLUListElement>) {
   if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: 'nearest' }); }
 }
 
-export function CardGrid(p: Props) {
-  if (p.loading) {
-    return (
-      <div className="state" role="status">
-        <span className="spinner" aria-hidden /> Suche läuft …
+interface TileProps { card: Card; inDeck: number; onOpen: (c: Card) => void; onAdd: (c: Card, z: Zone) => void; onRemoveOne: (c: Card) => void }
+
+const Tile = memo(function Tile({ card, inDeck, onOpen, onAdd, onRemoveOne }: TileProps) {
+  const price = unitPrice(card, 'nonfoil');
+  const menu = useMenuState();
+  return (
+    <li className="tile" {...menu.triggers}>
+      <div
+        className="tile__image" role="button" tabIndex={0}
+        aria-label={`${displayName(card)}: Enter zum Main hinzufügen, Leertaste für große Ansicht, Plus und Minus ändern die Anzahl`}
+        onClick={() => onOpen(card)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { e.preventDefault(); onAdd(card, 'main'); }
+          else if (e.key === ' ') { e.preventDefault(); onOpen(card); }
+          else if (e.key === '+' || e.key === '=') { e.preventDefault(); onAdd(card, 'main'); }
+          else if (e.key === '-') { e.preventDefault(); onRemoveOne(card); }
+        }}
+      >
+        <CardImage card={card} size="small" sizes="(max-width: 767px) 45vw, 220px" flip={false} />
+        {inDeck > 0 && <span className="tile__badge num" title="Im aktuellen Deck">{inDeck}</span>}
       </div>
+      <div className="tile__bar">
+        <span className="tile__price num">{price ? formatEur(price.value) : <span className="noprice">kein Preis</span>}</span>
+        <button type="button" className="tile__add" onClick={() => onAdd(card, 'main')} aria-label={`${displayName(card)} zum Main hinzufügen`} title="Zum Main hinzufügen"><Icon name="plus" /></button>
+      </div>
+      <span className="sr-only">{displayName(card)}, {card.set.toUpperCase()}</span>
+      {menu.at && (
+        <ContextMenu at={menu.at} onClose={menu.close} label={`Aktionen für ${displayName(card)}`} items={[
+          { label: 'Zum Main', icon: 'plus', onSelect: () => onAdd(card, 'main') },
+          { label: 'Zum Sideboard', icon: 'swap', onSelect: () => onAdd(card, 'side') },
+          { label: 'Zum Maybeboard', icon: 'bookmark', onSelect: () => onAdd(card, 'maybe') },
+          { label: 'Als Commander', icon: 'tag', onSelect: () => onAdd(card, 'commander') },
+          'sep',
+          { label: 'Details', icon: 'search', onSelect: () => onOpen(card) },
+        ]} />
+      )}
+    </li>
+  );
+});
+
+export function CardGrid(p: Props) {
+  if (p.loading && p.cards.length === 0) {
+    return (
+      <ul className="grid grid--skeleton" aria-busy="true" aria-label="Suche läuft">
+        {Array.from({ length: 12 }, (_, i) => <li key={i} className="tile"><div className="card-image" /></li>)}
+      </ul>
     );
   }
   if (p.error && p.cards.length === 0) {
     return (
-      <div className="state state--error" role="alert">
+      <div className="empty-state" role="alert">
+        <h3>Etwas ist schiefgelaufen</h3>
         <p>{p.error}</p>
-        <button type="button" onClick={p.onRetry}>Erneut versuchen</button>
+        <button type="button" className="btn" onClick={p.onRetry}>Erneut versuchen</button>
       </div>
     );
   }
   if (!p.searched) {
     return (
-      <div className="state">
-        <p><strong>Karten suchen</strong></p>
-        <p className="muted">Gib einen Namen ein, nutze Scryfall-Syntax oder setze Filter – dann „Suchen“.</p>
+      <div className="empty-state">
+        <h3>Karten suchen</h3>
+        <p>Gib oben einen Namen ein oder nutze Scryfall-Syntax. Mit den Filtern grenzt du die Treffer ein.</p>
       </div>
     );
   }
   if (p.cards.length === 0) {
     return (
-      <div className="state">
-        <p><strong>Keine Karten gefunden.</strong></p>
-        <p className="muted">Lockere die Filter oder prüfe den Suchbegriff.</p>
+      <div className="empty-state">
+        <h3>Keine Karten gefunden</h3>
+        <p>Lockere die Filter oder prüfe den Suchbegriff.</p>
       </div>
     );
   }
 
   return (
     <>
-      <p className="muted results-count" aria-live="polite">{p.cards.length} von {p.total} Karten</p>
-      <ul className="grid" onKeyDown={gridKeys}>
-        {p.cards.map((card) => {
-          const price = unitPrice(card, 'nonfoil');
-          const inDeck = p.deckCounts.get(card.id) ?? 0;
-          return (
-            <li key={card.id} className="tile">
-              <div
-                className="tile__image"
-                role="button"
-                tabIndex={0}
-                aria-label={`${displayName(card)}: Enter zum Main hinzufügen, Leertaste für große Ansicht, Plus und Minus ändern die Anzahl`}
-                onClick={() => p.onOpen(card)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') { e.preventDefault(); p.onAdd(card, 'main'); }
-                  else if (e.key === ' ') { e.preventDefault(); p.onOpen(card); }
-                  else if (e.key === '+' || e.key === '=') { e.preventDefault(); p.onAdd(card, 'main'); }
-                  else if (e.key === '-') { e.preventDefault(); p.onRemoveOne(card); }
-                }}
-              >
-                <CardImage card={card} size="small" sizes="(max-width: 900px) 45vw, 190px" />
-                {inDeck > 0 && <span className="tile__badge" title="Im aktuellen Deck">×{inDeck}</span>}
-              </div>
-              <div className="tile__meta">
-                <span className="tile__name" title={card.name}>{displayName(card)}</span>
-                <span className="muted tile__sub">
-                  {card.set.toUpperCase()} · {price ? formatEur(price.value) : <span className="noprice">kein Preis</span>}
-                </span>
-              </div>
-              <div className="tile__actions">
-                <button type="button" onClick={() => p.onAdd(card, 'main')} title="Zum Main-Deck hinzufügen">+ Main</button>
-                <button type="button" onClick={() => p.onAdd(card, 'side')} title="Zum Sideboard hinzufügen">+ Side</button>
-              </div>
-            </li>
-          );
-        })}
+      <ul className="grid" onKeyDown={gridKeys} aria-busy={p.loading}>
+        {p.cards.map((card) => (
+          <Tile key={card.id} card={card} inDeck={p.deckCounts.get(card.id) ?? 0} onOpen={p.onOpen} onAdd={p.onAdd} onRemoveOne={p.onRemoveOne} />
+        ))}
       </ul>
-      {p.error && <div className="state state--error" role="alert">{p.error}</div>}
+      {p.error && <div className="notice notice--error" role="alert">{p.error}</div>}
       {p.hasMore && (
         <div className="loadmore">
-          <button type="button" onClick={p.onLoadMore} disabled={p.loadingMore}>
-            {p.loadingMore ? 'Lade …' : 'Mehr laden'}
-          </button>
+          <button type="button" className="btn" onClick={p.onLoadMore} disabled={p.loadingMore}>{p.loadingMore ? 'Lade …' : 'Mehr laden'}</button>
         </div>
       )}
     </>

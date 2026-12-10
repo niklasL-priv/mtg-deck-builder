@@ -10,7 +10,7 @@ npm run dev      # Dev-Server auf http://localhost:5173
 npm run build    # Typecheck (tsc --noEmit) + Produktions-Build nach dist/ (inkl. sw.js)
 npm run preview  # Build lokal ausliefern (Service Worker / Offline testen)
 npm test         # Vitest (Unit-Tests)
-npm run e2e      # Playwright-Smoke-Test (Suchen → Hinzufügen → Preis), API gemockt
+npm run e2e      # Playwright-Smoke-Test (Suche → Hinzufügen → Preis), API gemockt
 ```
 
 Voraussetzung: Node 20+. Für `npm run e2e` wird ein Chromium benötigt (`npx playwright install chromium`, oder `PW_CHROMIUM=/pfad/zu/chromium` setzen).
@@ -59,6 +59,14 @@ Prototyp-Decks (`mtg.decks.v1`, Schema 1 mit `foil: boolean`) werden beim Start 
 - Zentraler Client `src/api/scryfall.ts`: Queue (≥ 100 ms Abstand, abbrechbar), Backoff bei 429/502/503/504 (mindestens `Retry-After`, ≤ 4 Wiederholungen), Cache (Speicher + `localStorage`, 24 h frisch, 7 Tage als Offline-Fallback; Antworten > 400 KB nur im Speicher), `slimCard` reduziert Antworten auf benötigte Felder.
 - Bilder werden unverändert eingebunden (kein Zuschneiden, keine Verzerrung, keine Farbänderung); kleine Bilder im Raster, normal/groß in Vorschau und Modal.
 
+## UI (Redesign)
+
+- Desktop: Seitenleiste (Decks nach Format, durchsuchbar, einklappbar) · Suche mit Filter-Chips und Kartenraster (S/M/L) · aktives Deck rechts (Liste | Bilder | Statistik). Seitenleiste und Deck-Bereich sind per Maus oder Pfeiltasten in der Breite änderbar (gespeichert).
+- Kürzel: `/` oder Strg/Cmd+K fokussiert die Spotlight-Suche; Rechtsklick bzw. langes Drücken öffnet Kontextmenüs; Löschen bietet „Rückgängig“ im Toast.
+- Mobil (< 768 px): untere Tab-Leiste (Suche · Deck · Decks · Mehr), Filter und Kartendetails als Bottom Sheets, schmale Summenleiste.
+- Hell/Dunkel automatisch oder manuell (Einstellungen). Plain CSS mit Variablen, keine UI-Bibliothek, Systemschrift.
+- Filter wirken sofort; der Text der Suche wird mit Enter ausgeführt. `PriceSummary`, `FormatPanel`, `DeckManager`, `Filters` und `SearchExtras` sind in neuen Komponenten (DeckHeader, DeckPane, Sidebar, FilterBar …) aufgegangen.
+
 ## Architektur
 
 ```
@@ -70,11 +78,13 @@ src/
                        exporters, backup, share, migrate, pwa …
   hooks/               useDecks (Reducer + Undo/Redo), useCollection, usePriceHistory, useCheapest, …
   components/          UI; schwere Panels (Preisanalyse, Sammlung, Statistik, Hand) sind lazy
+  styles/              tokens.css (Design-Tokens, hell/dunkel), base.css (Buttons, Felder, Segmented, Switch …),
+                       layout.css (Shell, Seitenleiste, Panes, Tab-Leiste), components.css
 scripts/sw.template.js Service-Worker-Vorlage
 e2e/                   Playwright-Smoke-Test
 ```
 
-Performance: 250 Einträge ohne Ruckeln (Zeilen sind memoisiert, Aktionen in eigenem stabilem Context); Haupt-Bundle ≈ 103 kB gzip (Ziel < 200 kB), Analyse-Panels als eigene Chunks.
+Performance: 250 Einträge ohne Ruckeln (Zeilen sind memoisiert, Aktionen in eigenem stabilem Context); Haupt-Bundle ≈ 112 kB gzip (Ziel < 200 kB), Analyse-Panels als eigene Chunks.
 
 ## Bekannte Einschränkungen
 

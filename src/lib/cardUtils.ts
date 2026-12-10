@@ -74,7 +74,7 @@ export function deriveRules(text: string, typeLine: string): CardRules | undefin
 const KEPT_FORMATS = ['standard', 'pioneer', 'modern', 'legacy', 'vintage', 'pauper', 'commander'];
 
 /** Entfernt nur die Felder, die die App nicht braucht (hält localStorage klein). */
-export function slimCard(c: Card): Card {
+export function slimCard(c: Card, opts: { text?: boolean } = {}): Card {
   const slimImages = (i?: ImageUris): ImageUris | undefined =>
     i ? { small: i.small, normal: i.normal, large: i.large } : undefined;
   const text = [c.oracle_text, ...(c.card_faces ?? []).map((f) => f.oracle_text)].filter(Boolean).join('\n');
@@ -106,9 +106,11 @@ export function slimCard(c: Card): Card {
     prices: { eur: c.prices?.eur ?? null, eur_foil: c.prices?.eur_foil ?? null },
     purchase_uris: c.purchase_uris?.cardmarket ? { cardmarket: c.purchase_uris.cardmarket } : undefined,
   };
+  if (opts.text && c.oracle_text) out.oracle_text = c.oracle_text; // nur für Such-/Detailansicht, nie im Deck gespeichert
   if (c.card_faces) {
     out.card_faces = c.card_faces.map((f) => ({
       name: f.name,
+      oracle_text: opts.text ? f.oracle_text : undefined,
       mana_cost: f.mana_cost,
       type_line: f.type_line,
       image_uris: slimImages(f.image_uris),

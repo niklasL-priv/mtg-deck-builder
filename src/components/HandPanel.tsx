@@ -81,20 +81,20 @@ function Simulator({ cards }: { cards: Card[] }) {
   return (
     <div>
       <div className="inline">
-        <button type="button" className="primary" onClick={start} disabled={cards.length < 7}>{game ? 'Neue Hand' : 'Starthand ziehen'}</button>
+        <button type="button" className="btn btn--primary" onClick={start} disabled={cards.length < 7}>{game ? 'Neue Hand' : 'Starthand ziehen'}</button>
         {game?.phase === 'choose' && (
           <>
-            <button type="button" onClick={() => setGame(keep(game))}>Behalten</button>
-            <button type="button" onClick={() => setGame(mulligan(game))} disabled={game.mulligans >= MAX_MULLIGANS}>Mulligan</button>
+            <button type="button" className="btn" onClick={() => setGame(keep(game))}>Behalten</button>
+            <button type="button" className="btn" onClick={() => setGame(mulligan(game))} disabled={game.mulligans >= MAX_MULLIGANS}>Mulligan</button>
           </>
         )}
         {game?.phase === 'bottom' && (
-          <button type="button" className="primary" disabled={selected.length !== game.mulligans}
+          <button type="button" className="btn btn--primary" disabled={selected.length !== game.mulligans}
             onClick={() => { setGame(putOnBottom(game, selected)); setSelected([]); }}>
             {game.mulligans} Karte(n) nach unten legen ({selected.length}/{game.mulligans})
           </button>
         )}
-        {game?.phase === 'playing' && <button type="button" onClick={() => setGame(draw(game))} disabled={game.library.length === 0}>Karte ziehen</button>}
+        {game?.phase === 'playing' && <button type="button" className="btn" onClick={() => setGame(draw(game))} disabled={game.library.length === 0}>Karte ziehen</button>}
       </div>
       {cards.length < 7 && <p className="muted empty">Das Main-Deck braucht mindestens 7 Karten.</p>}
       {game && (

@@ -1,0 +1,99 @@
+/* Design-Tokens: Typografie, Abstände, Radien, Farben (hell/dunkel), Bewegung.
+   Keine Webfonts – nur System-Schriften. */
+:root {
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Typo-Skala */
+  --fs-12: 12px; --fs-13: 13px; --fs-15: 15px; --fs-17: 17px; --fs-22: 22px; --fs-28: 28px;
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600;
+  --tracking-heading: -0.015em;
+
+  /* 4er-Raster */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+
+  /* Radien */
+  --r-ctl: 8px; --r-panel: 12px; --r-sheet: 16px; --r-card: 4.75%;
+
+  /* Größen */
+  --h-ctl: 32px; --h-toolbar: 52px; --h-row: 36px; --tap: 44px;
+
+  /* Bewegung */
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --dur-fast: 150ms; --dur: 200ms; --dur-slow: 250ms;
+
+  /* Farben – hell */
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --fill: rgba(0, 0, 0, .05);          /* getönte Fläche (Segmented, Inputs) */
+  --fill-hover: rgba(0, 0, 0, .08);
+  --text: #1D1D1F;
+  --text-2: #68686D;
+  --sep: rgba(0, 0, 0, .08);
+  --accent: #0062C4;                    /* Text/Links/Icons (AA auf Flächen und Tönung) */
+  --accent-fill: #0071E3;               /* gefüllte Buttons */
+  --on-accent: #FFFFFF;
+  --accent-soft: rgba(0, 113, 227, .10);
+  --ok: #1D7A34; --ok-soft: rgba(29, 122, 52, .12);
+  --warn: #9A5B00; --warn-soft: rgba(154, 91, 0, .12);
+  --err: #C2001A; --err-soft: rgba(194, 0, 26, .10);
+  --material: rgba(255, 255, 255, .78);
+  --scrim: rgba(0, 0, 0, .35);
+  --shadow-pop: 0 8px 30px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06);
+  --shadow-card: 0 10px 24px rgba(0, 0, 0, .22);
+  --skeleton-a: rgba(0, 0, 0, .06); --skeleton-b: rgba(0, 0, 0, .11);
+
+  /* MTG-Farben: nur für kleine Symbole/Punkte */
+  --mtg-w: #F2EBC7; --mtg-u: #7DB7E8; --mtg-b: #8E857C; --mtg-r: #E8805F; --mtg-g: #6DB48A; --mtg-c: #C4C4C8; --mtg-x: #D8D8DC;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #2C2C2E;
+  --surface-low: #1C1C1E;
+  --fill: rgba(255, 255, 255, .08);
+  --fill-hover: rgba(255, 255, 255, .13);
+  --text: #F5F5F7;
+  --text-2: #AEAEB2;
+  --sep: rgba(255, 255, 255, .12);
+  --accent: #70B5FF;
+  --accent-fill: #0B6FD6;
+  --accent-soft: rgba(77, 163, 255, .16);
+  --ok: #30D158; --ok-soft: rgba(48, 209, 88, .16);
+  --warn: #FFB340; --warn-soft: rgba(255, 179, 64, .16);
+  --err: #FF9A93; --err-soft: rgba(255, 105, 97, .16);
+  --material: rgba(28, 28, 30, .78);
+  --scrim: rgba(0, 0, 0, .55);
+  --shadow-pop: 0 8px 30px rgba(0, 0, 0, .55), 0 0 0 .5px rgba(255, 255, 255, .1);
+  --shadow-card: 0 10px 24px rgba(0, 0, 0, .6);
+  --skeleton-a: rgba(255, 255, 255, .06); --skeleton-b: rgba(255, 255, 255, .12);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000;
+    --surface: #2C2C2E;
+    --surface-low: #1C1C1E;
+    --fill: rgba(255, 255, 255, .08);
+    --fill-hover: rgba(255, 255, 255, .13);
+    --text: #F5F5F7;
+    --text-2: #AEAEB2;
+    --sep: rgba(255, 255, 255, .12);
+    --accent: #70B5FF;
+    --accent-fill: #0B6FD6;
+    --accent-soft: rgba(77, 163, 255, .16);
+    --ok: #30D158; --ok-soft: rgba(48, 209, 88, .16);
+    --warn: #FFB340; --warn-soft: rgba(255, 179, 64, .16);
+    --err: #FF9A93; --err-soft: rgba(255, 105, 97, .16);
+    --material: rgba(28, 28, 30, .78);
+    --scrim: rgba(0, 0, 0, .55);
+    --shadow-pop: 0 8px 30px rgba(0, 0, 0, .55), 0 0 0 .5px rgba(255, 255, 255, .1);
+    --shadow-card: 0 10px 24px rgba(0, 0, 0, .6);
+    --skeleton-a: rgba(255, 255, 255, .06); --skeleton-b: rgba(255, 255, 255, .12);
+    color-scheme: dark;
+  }
+}
+:root { --surface-low: #FFFFFF; }

@@ -1,39 +1,50 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CardGrid } from './components/CardGrid';
 import { CardModal } from './components/CardModal';
-import { DeckList } from './components/DeckList';
-import { DeckManager } from './components/DeckManager';
-import { DeckStats } from './components/DeckStats';
-import { Filters } from './components/Filters';
+import { DeckPane } from './components/DeckPane';
+import { FilterBar } from './components/FilterBar';
+import { Icon } from './components/Icon';
+import { ImportExport, type IETab } from './components/ImportExport';
+import { Legal } from './components/Legal';
 import { LazyPanel } from './components/LazyPanel';
-import { ImportExport } from './components/ImportExport';
-import { FormatPanel } from './components/FormatPanel';
-import { PriceSummary } from './components/PriceSummary';
-import { SharedDeckView } from './components/SharedDeckView';
-import { SearchExtras } from './components/SearchExtras';
+import { MorePane, SummaryBar, TabBar, type MobileTab } from './components/MobileChrome';
+import { ResultsBar, CARD_SIZES, type CardSize } from './components/ResultsBar';
 import { SearchBar } from './components/SearchBar';
+import { SettingsPanel } from './components/SettingsPanel';
+import { SharedDeckView } from './components/SharedDeckView';
+import { ShareButton } from './components/ShareButton';
+import { Sheet } from './components/Sheet';
+import { Sidebar } from './components/Sidebar';
+import { Toolbar } from './components/Toolbar';
+import { useToast } from './components/Toast';
 import { useSearchStore } from './hooks/useSearchStore';
 import { useCardSearch } from './hooks/useCardSearch';
 import { useDecks } from './hooks/useDecks';
-import { countCards } from './lib/deckStats';
+import { useIsMobile } from './hooks/useMediaQuery';
+import { useOnline } from './hooks/useOnline';
+import { usePersistentState } from './hooks/usePersistentState';
+import { useResizable } from './hooks/useResizable';
+import { useUndoShortcuts } from './hooks/useUndoShortcuts';
 import { validateDeck } from './lib/validation';
-import { buildSearch, defaultSearchOptions, emptyFilters, type DeckContext, type Filters as FilterState, type SearchOptions } from './lib/queryBuilder';
+import { buildQuery, buildSearch, defaultSearchOptions, emptyFilters, type DeckContext, type Filters as FilterState, type SearchOptions } from './lib/queryBuilder';
 import { readShareHash } from './lib/share';
 import { FORMAT_RULES } from './lib/formatRules';
+import { searchLabel } from './lib/searchHistory';
 import { storageGet, storageSet } from './lib/storage';
-import { useOnline } from './hooks/useOnline';
-import { ThemeToggle } from './components/ThemeToggle';
 import type { Zone } from './types/deck';
 import type { Card } from './types/scryfall';
+import type { SortOrder } from './types/scryfall';
 
-const loadPriceAnalysis = () => import('./components/PriceAnalysis');
-const loadStats = () => import('./components/StatsPanel');
-const loadHand = () => import('./components/HandPanel');
 const loadCollection = () => import('./components/CollectionPanel');
 
+type SheetId = 'import' | 'export' | 'share' | 'settings' | 'collection';
+
 export function App() {
-  const { activeDeck, addCard, setQty, saveError } = useDecks();
+  const { activeDeck, addCard, setQty, saveError, undo } = useDecks();
   const store = useSearchStore();
+  const toast = useToast();
+  const mobile = useIsMobile();
+  useUndoShortcuts();
   const [shareToken, setShareToken] = useState(() => readShareHash(location.hash));
   useEffect(() => {
     const onHash = () => setShareToken(readShareHash(location.hash));
@@ -44,8 +55,14 @@ export function App() {
   const { state: search, search: runSearch, loadMore, retry, reset } = useCardSearch();
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
   const [selected, setSelected] = useState<Card | null>(null);
-  const [tab, setTab] = useState<'search' | 'deck'>('search');
+  const [mtab, setMtab] = useState<MobileTab>('search');
+  const [sheet, setSheet] = useState<SheetId | null>(null);
   const [emptyHint, setEmptyHint] = useState(false);
+  const [sidebarState, setSidebarState] = usePersistentState<'open' | 'closed'>('mtg.ui.sidebar', 'open', ['open', 'closed']);
+  const [cardSize, setCardSize] = usePersistentState<CardSize>('mtg.ui.cardsize', 'M', CARD_SIZES);
+  const sidebar = useResizable('mtg.ui.w.sidebar', 240, 200, 360, 1);
+  const deckPane = useResizable('mtg.ui.w.deck', 400, 360, 520, -1);
+  const sidebarOpen = sidebarState === 'open';
 
   const [options, setOptionsState] = useState<SearchOptions>(() => {
     try { return { ...defaultSearchOptions, ...(JSON.parse(storageGet('mtg.ui.searchopts') ?? '{}') as Partial<SearchOptions>) }; } catch { return defaultSearchOptions; }
@@ -61,12 +78,13 @@ export function App() {
       commanderIdentity: activeDeck.format === 'commander' && cmds.length > 0 ? [...new Set(cmds.flatMap((e) => e.card.color_identity ?? []))] : undefined,
     };
   }, [activeDeck.format, activeDeck.commander]);
-  const effective = useMemo(() => buildSearch(filters, ctx, {
+  const effectiveOptions = useMemo(() => ({
     ...options, restrictFormat: options.restrictFormat && ctx.legalityKey !== undefined, restrictIdentity: options.restrictIdentity && ctx.commanderIdentity !== undefined,
-  }), [filters, ctx, options]);
+  }), [options, ctx]);
+  const effective = useMemo(() => buildSearch(filters, ctx, effectiveOptions), [filters, ctx, effectiveOptions]);
 
   const run = useCallback((f: FilterState) => {
-    const built = buildSearch(f, ctx, { ...options, restrictFormat: options.restrictFormat && ctx.legalityKey !== undefined, restrictIdentity: options.restrictIdentity && ctx.commanderIdentity !== undefined });
+    const built = buildSearch(f, ctx, effectiveOptions);
     if (!built.base) {
       reset();
       setEmptyHint(true);
@@ -75,30 +93,35 @@ export function App() {
     setEmptyHint(false);
     store.record(f);
     runSearch({ q: built.q, order: built.order });
-  }, [reset, runSearch, ctx, options, store]);
+  }, [reset, runSearch, ctx, effectiveOptions, store]);
 
-  // `/` fokussiert die Suche (außer beim Tippen in Eingabefeldern)
+  // Filter wirken sofort (entprellt); Texteingabe sucht erst mit Enter.
+  const debounce = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(debounce.current), []);
+  const patchFilters = (patch: Partial<FilterState>) => {
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    window.clearTimeout(debounce.current);
+    if (buildSearch(next, ctx, effectiveOptions).base) debounce.current = window.setTimeout(() => run(next), 350);
+  };
+  const resetFilters = () => { window.clearTimeout(debounce.current); setFilters({ ...emptyFilters, order: filters.order }); reset(); setEmptyHint(false); };
+
+  // `/` oder Strg/Cmd+K fokussiert die Suche (`/` nicht beim Tippen in Eingabefeldern)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const isK = e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey);
+      if (!isK && (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey)) return;
       const t = e.target;
-      if (t instanceof HTMLElement && t.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (!isK && t instanceof HTMLElement && t.closest('input, textarea, select, [contenteditable="true"]')) return;
       e.preventDefault();
-      setTab('search');
+      setMtab('search');
       const input = document.getElementById('search-input');
-      if (input && input.offsetParent !== null) input.focus(); // sofort, damit direkt weitergetippt werden kann
+      if (input && input.offsetParent !== null) { input.focus(); (input as HTMLInputElement).select(); } // sofort, damit direkt weitergetippt werden kann
       else requestAnimationFrame(() => document.getElementById('search-input')?.focus()); // mobil: erst nach Tab-Wechsel sichtbar
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  const patchFilters = (patch: Partial<FilterState>) => {
-    const next = { ...filters, ...patch };
-    setFilters(next);
-    // Sortierung wirkt sofort auf bestehende Ergebnisse
-    if ('order' in patch && search.searched) run(next);
-  };
 
   const deckCounts = useMemo(() => {
     const m = new Map<string, number>();
@@ -110,91 +133,102 @@ export function App() {
 
   const online = useOnline();
   const validation = useMemo(() => validateDeck(activeDeck), [activeDeck]);
-  const add = (card: Card, zone: Zone) => addCard(zone, card);
-  const deckSize = countCards(activeDeck.main) + countCards(activeDeck.side) + countCards(activeDeck.commander);
+  const add = useCallback((card: Card, zone: Zone) => {
+    addCard(zone, card);
+    if (window.matchMedia('(max-width: 767px)').matches) toast.show(`${card.name} hinzugefügt`, { action: { label: 'Rückgängig', run: undo }, ms: 3000 });
+  }, [addCard, toast, undo]);
+  const removeOne = useCallback((card: Card) => { const q = activeDeck.main.find((e) => e.card.id === card.id)?.qty ?? 0; if (q > 0) setQty('main', card.id, q - 1); }, [activeDeck.main, setQty]);
+
+  const recents = useMemo(() => [
+    ...store.saved.map((s) => ({ key: `s-${s.id}`, label: s.name, hint: searchLabel(s.filters), group: 'Gespeichert', onChoose: () => { setFilters(s.filters); run(s.filters); } })),
+    ...store.history.slice(0, 5).map((f, i) => ({ key: `h-${i}`, label: searchLabel(f), group: 'Verlauf', onChoose: () => { setFilters(f); run(f); } })),
+  ], [store.saved, store.history, run]);
+
+  const summary = search.searched ? `${search.cards.length} von ${search.total} ${search.total === 1 ? 'Karte' : 'Karten'}` : '';
+  const openSheet = (s: SheetId) => setSheet(s);
+  const searchHidden = mobile && mtab !== 'search';
+  const deckHidden = mobile && mtab !== 'deck';
+
+  const searchPane = (
+    <section className="searchpane" aria-label="Kartensuche" hidden={searchHidden}>
+      <div className="searchpane__head material">
+        <SearchBar
+          value={filters.text}
+          onChange={(text) => setFilters((f) => ({ ...f, text }))}
+          onSubmit={(override) => run(override === undefined ? filters : { ...filters, text: override })}
+          busy={search.loading}
+          recents={recents}
+        />
+        <FilterBar filters={filters} onChange={patchFilters} onReset={resetFilters} extras={effective.extras} ctx={ctx} format={activeDeck.format} options={options} onOptions={setOptions} />
+      </div>
+      <div className="searchpane__body" data-size={cardSize}>
+        {emptyHint && <p className="notice notice--error" role="status">Bitte einen Suchbegriff eingeben oder mindestens einen Filter setzen.</p>}
+        <ResultsBar summary={summary} order={filters.order as SortOrder} onOrder={(order) => patchFilters({ order })} size={cardSize} onSize={setCardSize}
+          canSave={buildQuery(filters) !== ''} onSave={(name) => { store.save(name.trim() || buildQuery(filters), filters); toast.show('Suche gespeichert'); }} />
+        <CardGrid
+          cards={search.cards} total={search.total} loading={search.loading} loadingMore={search.loadingMore} error={search.error}
+          hasMore={search.hasMore} searched={search.searched} deckCounts={deckCounts}
+          onOpen={setSelected} onAdd={add} onRemoveOne={removeOne} onLoadMore={loadMore} onRetry={retry}
+        />
+        <Legal />
+      </div>
+    </section>
+  );
+
+  const deckAside = (
+    <aside className="deckpane" aria-label="Deck" hidden={deckHidden}>
+      <DeckPane validation={validation} />
+    </aside>
+  );
 
   return (
-    <div className="app" data-tab={tab}>
+    <div className="shell" data-mobile={mobile || undefined}>
       <a className="skip" href="#main">Zum Inhalt springen</a>
-      <header className="header">
-        <h1>MTG Deckbuilder</h1>
-        <nav className="tabs" role="tablist" aria-label="Ansicht">
-          <button type="button" role="tab" aria-selected={tab === 'search'} onClick={() => setTab('search')}>Suche</button>
-          <button type="button" role="tab" aria-selected={tab === 'deck'} onClick={() => setTab('deck')}>Deck ({deckSize})</button>
-        </nav>
-        <ThemeToggle />
-      </header>
-      {!online && <p className="notice banner" role="status">Offline – Suche und Preis-Aktualisierung sind nicht verfügbar; bereits geladene Karten und Decks funktionieren weiter. Preise können veraltet sein.</p>}
-      {saveError && <p className="notice notice--error banner" role="alert">{saveError}</p>}
 
-      <main className="columns" id="main" tabIndex={-1}>
-        <section className="pane pane--search" aria-label="Kartensuche">
-          <SearchBar
-            value={filters.text}
-            onChange={(text) => setFilters((f) => ({ ...f, text }))}
-            onSubmit={(override) => run(override === undefined ? filters : { ...filters, text: override })}
-            busy={search.loading}
-          />
-          <SearchExtras filters={filters} ctx={ctx} format={activeDeck.format} options={options} onOptions={setOptions} store={store}
-            onRun={(f) => { setFilters(f); run(f); }} />
-          <Filters extras={effective.extras} filters={filters} onChange={patchFilters} onReset={() => { setFilters(emptyFilters); reset(); setEmptyHint(false); }} />
-          {emptyHint && <p className="notice notice--error" role="status">Bitte einen Suchbegriff eingeben oder mindestens einen Filter setzen.</p>}
-          <CardGrid
-            cards={search.cards}
-            total={search.total}
-            loading={search.loading}
-            loadingMore={search.loadingMore}
-            error={search.error}
-            hasMore={search.hasMore}
-            searched={search.searched}
-            deckCounts={deckCounts}
-            onOpen={setSelected}
-            onAdd={add}
-            onRemoveOne={(card) => { const q = activeDeck.main.find((e) => e.card.id === card.id)?.qty ?? 0; if (q > 0) setQty('main', card.id, q - 1); }}
-            onLoadMore={loadMore}
-            onRetry={retry}
-          />
-        </section>
+      {!mobile && sidebarOpen && (
+        <>
+          <div className="shell__sidebar" style={{ width: sidebar.width }}>
+            <Sidebar onCollection={() => openSheet('collection')} onSettings={() => openSheet('settings')} />
+          </div>
+          <div className="resizer" {...sidebar.handleProps} />
+        </>
+      )}
 
-        <section className="pane pane--deck" aria-label="Deck">
-          <DeckManager />
-          <FormatPanel validation={validation} />
-          <PriceSummary />
-          <DeckList validation={validation} />
-          <DeckStats />
-          <LazyPanel title="Erweiterte Statistik & Tags" loader={loadStats} />
-          <LazyPanel title="Starthand & Wahrscheinlichkeit" loader={loadHand} />
-          <LazyPanel title="Preisanalyse & Verlauf" loader={loadPriceAnalysis} />
-          <LazyPanel title="Sammlung („Habe ich schon“)" loader={loadCollection} />
-          <ImportExport />
-        </section>
-      </main>
+      <div className="shell__main">
+        <Toolbar
+          validation={validation} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarState(sidebarOpen ? 'closed' : 'open')}
+          onImport={() => openSheet('import')} onExport={() => openSheet('export')} onShare={() => openSheet('share')} onSettings={() => openSheet('settings')}
+        />
+        {!online && <p className="notice notice--warn banner" role="status"><Icon name="wifiOff" /> Offline – Suche und Preis-Aktualisierung sind nicht verfügbar; bereits geladene Karten und Decks funktionieren weiter. Preise können veraltet sein.</p>}
+        {saveError && <p className="notice notice--error banner" role="alert">{saveError}</p>}
 
-      <footer className="footer">
-        <details className="shortcuts">
-          <summary>Tastaturkürzel</summary>
-          <ul>
-            <li><kbd>/</kbd> Suche fokussieren</li>
-            <li>Im Kartenraster: <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> Karte wählen, <kbd>Enter</kbd> zum Main hinzufügen, <kbd>Leertaste</kbd> große Ansicht, <kbd>+</kbd>/<kbd>−</kbd> Anzahl im Main ändern</li>
-            <li>In der Deckliste (Kartenname fokussiert): <kbd>+</kbd>/<kbd>−</kbd> Anzahl, <kbd>Entf</kbd> entfernen</li>
-            <li><kbd>Strg</kbd>+<kbd>Z</kbd> rückgängig, <kbd>Strg</kbd>+<kbd>Y</kbd> wiederholen</li>
-            <li>Suchfeld: <kbd>↑</kbd><kbd>↓</kbd> Vorschlag, <kbd>Enter</kbd> übernehmen, <kbd>Esc</kbd> schließen</li>
-          </ul>
-        </details>
-        <p>
-          Kartendaten, Preise und Bilder von <a href="https://scryfall.com" target="_blank" rel="noopener noreferrer">Scryfall</a>.
-          Scryfall wird nicht von Wizards of the Coast unterstützt oder betrieben. Preise: Cardmarket über Scryfall, ohne Gewähr.
-        </p>
-        <p>
-          Dieses Projekt ist inoffizieller Fan-Content gemäß der{' '}
-          <a href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noopener noreferrer">Fan Content Policy</a>.
-          Nicht von Wizards of the Coast genehmigt oder unterstützt. Teile der verwendeten Materialien sind Eigentum von
-          Wizards of the Coast. ©Wizards of the Coast LLC.
-        </p>
-      </footer>
+        <main className="workspace" id="main" tabIndex={-1} style={mobile ? undefined : { gridTemplateColumns: `minmax(0, 1fr) 6px ${deckPane.width}px` }}>
+          {searchPane}
+          {!mobile && <div className="resizer" {...deckPane.handleProps} />}
+          {deckAside}
+          {mobile && mtab === 'decks' && (
+            <div className="mobilepane"><Sidebar fullscreen onNavigate={() => setMtab('deck')} onCollection={() => openSheet('collection')} onSettings={() => openSheet('settings')} /></div>
+          )}
+          {mobile && mtab === 'more' && (
+            <div className="mobilepane"><MorePane onImport={() => openSheet('import')} onExport={() => openSheet('export')} onShare={() => openSheet('share')} onCollection={() => openSheet('collection')} onSettings={() => openSheet('settings')} /></div>
+          )}
+        </main>
+      </div>
+
+      {mobile && <><SummaryBar onOpen={() => setMtab('deck')} /><TabBar tab={mtab} onTab={setMtab} /></>}
+
+      {sheet === 'import' && <Sheet title="Import & Export" onClose={() => setSheet(null)}><ImportExport initialTab="import" /></Sheet>}
+      {sheet === 'export' && <Sheet title="Import & Export" onClose={() => setSheet(null)}><ImportExport initialTab={'export' as IETab} /></Sheet>}
+      {sheet === 'share' && (
+        <Sheet title="Link teilen" onClose={() => setSheet(null)} size="sm">
+          <div className="stack"><ShareButton onError={(m) => m && toast.show(m, { kind: 'error' })} autoStart /></div>
+        </Sheet>
+      )}
+      {sheet === 'settings' && <Sheet title="Einstellungen" onClose={() => setSheet(null)}><SettingsPanel options={options} onOptions={setOptions} /></Sheet>}
+      {sheet === 'collection' && <Sheet title="Sammlung" onClose={() => setSheet(null)} size="lg"><LazyPanel open title="Sammlung" loader={loadCollection} /></Sheet>}
 
       {shareToken && <SharedDeckView token={shareToken} onClose={closeShare} />}
-      {selected && <CardModal card={selected} onClose={() => setSelected(null)} onAdd={add} />}
+      {selected && <CardModal card={selected} onClose={() => setSelected(null)} onAdd={(c, z) => { add(c, z); }} />}
     </div>
   );
 }

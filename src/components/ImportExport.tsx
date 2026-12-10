@@ -6,9 +6,12 @@ import { resolveImport, type ImportResult } from '../lib/importDeck';
 import { BackupPanel } from './BackupPanel';
 import { ExportPanel } from './ExportPanel';
 
-export function ImportExport() {
+export type IETab = 'import' | 'export' | 'backup';
+
+/** Inhalt des Import/Export-Sheets: Import, Export, Backup. */
+export function ImportExport({ initialTab = 'import' }: { initialTab?: IETab }) {
   const { activeDeck, addMany, createDeck } = useDecks();
-  const [tab, setTab] = useState<'import' | 'export' | 'backup'>('import');
+  const [tab, setTab] = useState<IETab>(initialTab);
   const [text, setText] = useState('');
   const [asNew, setAsNew] = useState(false);
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
@@ -45,12 +48,11 @@ export function ImportExport() {
   };
 
   return (
-    <details className="importexport">
-      <summary>Import / Export</summary>
-      <div className="tabs tabs--small" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'import'} onClick={() => setTab('import')}>Import</button>
-        <button type="button" role="tab" aria-selected={tab === 'export'} onClick={() => setTab('export')}>Export</button>
-        <button type="button" role="tab" aria-selected={tab === 'backup'} onClick={() => setTab('backup')}>Backup</button>
+    <div className="importexport">
+      <div className="seg seg--full" role="group" aria-label="Bereich">
+        <button type="button" aria-pressed={tab === 'import'} onClick={() => setTab('import')}>Import</button>
+        <button type="button" aria-pressed={tab === 'export'} onClick={() => setTab('export')}>Export</button>
+        <button type="button" aria-pressed={tab === 'backup'} onClick={() => setTab('backup')}>Backup</button>
       </div>
 
       {tab === 'import' ? (
@@ -66,10 +68,10 @@ export function ImportExport() {
             <input type="checkbox" checked={asNew} onChange={(e) => setAsNew(e.target.checked)} /> Als neues Deck importieren
           </label>
           <div className="inline">
-            <button type="button" className="primary" onClick={doImport} disabled={busy !== null || text.trim() === ''}>
+            <button type="button" className="btn btn--primary" onClick={doImport} disabled={busy !== null || text.trim() === ''}>
               {busy ? `Löse auf … ${busy.done}/${busy.total}` : 'Importieren'}
             </button>
-            {busy && <button type="button" onClick={() => abort.current?.abort()}>Abbrechen</button>}
+            {busy && <button type="button" className="btn" onClick={() => abort.current?.abort()}>Abbrechen</button>}
           </div>
           {error && <p className="notice notice--error" role="alert">{error}</p>}
           {report && (
@@ -101,6 +103,6 @@ export function ImportExport() {
       ) : (
         <BackupPanel />
       )}
-    </details>
+    </div>
   );
 }

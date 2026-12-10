@@ -43,7 +43,7 @@ export function BackupPanel() {
     <div>
       <p className="muted small">Sichert alle Decks und deine Sammlung in einer JSON-Datei (Preisverlauf und UI-Einstellungen sind nicht enthalten).</p>
       <div className="inline">
-        <button type="button" className="primary" onClick={() => downloadText(`mtg-backup-${new Date().toISOString().slice(0, 10)}.json`, createBackup(decks, collection.items), 'application/json')}>
+        <button type="button" className="btn btn--primary" onClick={() => downloadText(`mtg-backup-${new Date().toISOString().slice(0, 10)}.json`, createBackup(decks, collection.items), 'application/json')}>
           Backup herunterladen ({decks.length} Decks, {collection.items.length} Sammlungseinträge)
         </button>
         <label className="filebtn">Backup wiederherstellen …
@@ -81,8 +81,8 @@ export function BackupPanel() {
             </select>
           </label>
           <div className="inline">
-            <button type="button" className="primary" onClick={restore}>Wiederherstellen</button>
-            <button type="button" onClick={() => setIncoming(null)}>Abbrechen</button>
+            <button type="button" className="btn btn--primary" onClick={restore}>Wiederherstellen</button>
+            <button type="button" className="btn" onClick={() => setIncoming(null)}>Abbrechen</button>
           </div>
         </div>
       )}

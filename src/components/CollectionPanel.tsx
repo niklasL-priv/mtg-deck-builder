@@ -54,8 +54,8 @@ export default function CollectionPanel() {
             <li key={m.name}>{m.missing}× {m.name} <span className="muted">(hast {m.have} von {m.need})</span> <span className="missing__cost">{m.cost === null ? <span className="noprice">kein Preis</span> : formatEur(m.cost)}</span></li>
           ))}</ul>
           <div className="inline">
-            <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(wantsText(buy.list)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { setNote('Kopieren nicht möglich.'); } }}>{copied ? 'Kopiert ✓' : 'Wants-Liste kopieren'}</button>
-            <button type="button" onClick={download}>Als .txt laden</button>
+            <button type="button" className="btn" onClick={async () => { try { await navigator.clipboard.writeText(wantsText(buy.list)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { setNote('Kopieren nicht möglich.'); } }}>{copied ? 'Kopiert ✓' : 'Wants-Liste kopieren'}</button>
+            <button type="button" className="btn" onClick={download}>Als .txt laden</button>
           </div>
           <p className="muted small">Format „Anzahl Name“ pro Zeile – in die Wants-Liste bei Cardmarket einfügbar.</p>
         </>
@@ -67,14 +67,14 @@ export default function CollectionPanel() {
         <input type="number" min={1} value={qty} onChange={(e) => setQtyInput(e.target.value)} aria-label="Anzahl" className="narrow" />
         <input value={set} onChange={(e) => setSet(e.target.value)} placeholder="Set" aria-label="Set-Code (optional)" className="narrow" />
         <input value={cn} onChange={(e) => setCn(e.target.value)} placeholder="Nr." aria-label="Sammlernummer (optional)" className="narrow" />
-        <button type="submit" className="primary">Hinzufügen</button>
+        <button type="submit" className="btn btn--primary">Hinzufügen</button>
       </form>
 
       <details>
         <summary>Import (Text oder CSV)</summary>
         <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} aria-label="Sammlung einfügen" placeholder={'4 Lightning Bolt\n1 Sol Ring (C21) 263\n\noder CSV mit Spalten Count, Name, Edition, Collector Number'} />
         <div className="inline">
-          <button type="button" className="primary" disabled={!text.trim()} onClick={() => doImport(text)}>Importieren</button>
+          <button type="button" className="btn btn--primary" disabled={!text.trim()} onClick={() => doImport(text)}>Importieren</button>
           <label className="filebtn">CSV/Text-Datei …
             <input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={async (e) => { const f = e.target.files?.[0]; if (f) doImport(await f.text()); e.target.value = ''; }} />
           </label>
@@ -86,7 +86,7 @@ export default function CollectionPanel() {
         <>
           <div className="inline">
             <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Sammlung filtern …" aria-label="Sammlung filtern" />
-            <button type="button" className="danger" onClick={() => { if (window.confirm('Gesamte Sammlung löschen?')) clear(); }}>Alles löschen</button>
+            <button type="button" className="btn btn--danger" onClick={() => { if (window.confirm('Gesamte Sammlung löschen?')) clear(); }}>Alles löschen</button>
           </div>
           <ul className="collection__list">
             {shown.slice(0, SHOW_LIMIT).map((i) => {
@@ -94,12 +94,12 @@ export default function CollectionPanel() {
               return (
                 <li key={k}>
                   <span className="collection__qty">
-                    <button type="button" aria-label={`Weniger ${i.name}`} onClick={() => setQty(k, i.qty - 1)}>−</button>
+                    <button type="button" className="btn" aria-label={`Weniger ${i.name}`} onClick={() => setQty(k, i.qty - 1)}>−</button>
                     <span>{i.qty}</span>
-                    <button type="button" aria-label={`Mehr ${i.name}`} onClick={() => setQty(k, i.qty + 1)}>+</button>
+                    <button type="button" className="btn" aria-label={`Mehr ${i.name}`} onClick={() => setQty(k, i.qty + 1)}>+</button>
                   </span>
                   <span>{i.name}{i.set && <span className="muted small"> {i.set.toUpperCase()}{i.collectorNumber ? ` #${i.collectorNumber}` : ''}</span>}</span>
-                  <button type="button" className="danger" aria-label={`${i.name} entfernen`} onClick={() => remove(k)}>✕</button>
+                  <button type="button" className="btn btn--danger" aria-label={`${i.name} entfernen`} onClick={() => remove(k)}>✕</button>
                 </li>
               );
             })}

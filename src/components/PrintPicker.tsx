@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useEffect, useMemo, useState } from 'react';
 import { describeError, getPrints, isAbortError } from '../api/scryfall';
 import { useDecks } from '../hooks/useDecks';
 import { formatEur, unitPrice } from '../lib/price';
 import type { DeckEntry, Zone } from '../types/deck';
 import type { Card } from '../types/scryfall';
+import { Sheet } from './Sheet';
 
 interface Props {
   zone: Zone;
@@ -23,8 +23,6 @@ export function PrintPicker({ zone, entry, onClose }: Props) {
   const [filter, setFilter] = useState('');
   const [reload, setReload] = useState(0);
 
-  const boxRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(boxRef);
   useEffect(() => {
     const ctrl = new AbortController();
     setState('loading');
@@ -49,28 +47,19 @@ export function PrintPicker({ zone, entry, onClose }: Props) {
     return () => ctrl.abort();
   }, [entry.card.name, entry.finish, reload]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const shown = useMemo(() => {
     const f = filter.trim().toLowerCase();
     return f ? prints.filter((c) => `${c.set_name} ${c.set} ${c.collector_number}`.toLowerCase().includes(f)) : prints;
   }, [prints, filter]);
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label={`Druck wählen: ${entry.card.name}`} onClick={onClose}>
-      <div ref={boxRef} className="modal__box modal__box--col" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal__close" onClick={onClose} aria-label="Schließen">✕</button>
-        <h2>Druck wählen: {entry.card.name}</h2>
+    <Sheet title={`Druck wählen: ${entry.card.name}`} onClose={onClose}>
         <input autoFocus type="search" placeholder="Edition oder Nummer filtern …" aria-label="Drucke filtern" value={filter} onChange={(e) => setFilter(e.target.value)} />
-        {state === 'loading' && <p className="state" role="status"><span className="spinner" aria-hidden /> Lade Drucke …</p>}
+        {state === 'loading' && <p className="empty-state" role="status"><span className="spinner" aria-hidden /> Lade Drucke …</p>}
         {state === 'error' && (
-          <div className="state state--error" role="alert">
+          <div className="empty-state" role="alert">
             <p>{error}</p>
-            <button type="button" onClick={() => setReload((n) => n + 1)}>Erneut versuchen</button>
+            <button type="button" className="btn" onClick={() => setReload((n) => n + 1)}>Erneut versuchen</button>
           </div>
         )}
         {state === 'ready' && (
@@ -96,7 +85,6 @@ export function PrintPicker({ zone, entry, onClose }: Props) {
           )
         )}
         <p className="muted small">Preise sortiert aufsteigend für den gewählten Finish ({FINISH_LABEL[entry.finish]}).</p>
-      </div>
-    </div>
+    </Sheet>
   );
 }

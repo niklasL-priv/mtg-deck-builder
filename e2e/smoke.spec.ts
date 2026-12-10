@@ -31,17 +31,18 @@ test('Karte suchen → hinzufügen → Preis sichtbar', async ({ page }) => {
     route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }));
 
   await page.goto('/');
-  await page.getByLabel('Kartenname oder Scryfall-Suche').fill('lightning bolt');
-  await page.getByRole('button', { name: 'Suchen' }).click();
+  const input = page.getByLabel('Kartenname oder Scryfall-Suche');
+  await input.fill('lightning bolt');
+  await page.keyboard.press('Enter');
 
   const tile = page.locator('.tile', { hasText: 'Lightning Bolt' });
   await expect(tile).toBeVisible();
-  await expect(tile).toContainText('1,50 €'); // Preis schon in der Trefferliste
+  await expect(tile.locator('.tile__price')).toContainText('1,50 €'); // Preis schon in der Trefferliste (Hover-Leiste)
 
-  await tile.getByRole('button', { name: /Lightning Bolt/ }).first().press('Enter'); // Enter = zum Main hinzufügen
+  await tile.locator('.tile__image').press('Enter'); // Enter = zum Main hinzufügen
 
   const row = page.locator('.row', { hasText: 'Lightning Bolt' });
   await expect(row).toBeVisible();
   await expect(row.locator('.row__price')).toContainText('1,50 €');
-  await expect(page.locator('.pricesum')).toContainText('1,50 €');
+  await expect(page.locator('.deckhead__price')).toContainText('1,50 €');
 });

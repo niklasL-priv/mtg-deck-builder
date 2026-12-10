@@ -11,6 +11,7 @@ import { validateDeck } from '../lib/validation';
 import { displayName } from '../lib/cardUtils';
 import type { Deck, Zone } from '../types/deck';
 import { HoverCard } from './HoverCard';
+import { Sheet } from './Sheet';
 
 type State =
   | { phase: 'loading'; done: number; total: number }
@@ -55,22 +56,20 @@ export function SharedDeckView({ token, onClose }: { token: string; onClose: () 
   };
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="Geteiltes Deck" onClick={onClose}>
-      <div className="modal__box modal__box--col shared" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal__close" onClick={onClose} aria-label="Schließen">✕</button>
+    <Sheet title="Geteiltes Deck" onClose={onClose} size="lg">
         <p className="muted small">Geteiltes Deck · schreibgeschützt</p>
-        {state.phase === 'loading' && <p className="state" role="status"><span className="spinner" aria-hidden /> Lade Karten … {state.total > 0 && `${state.done}/${state.total}`}</p>}
+        {state.phase === 'loading' && <p className="empty-state" role="status"><span className="spinner" aria-hidden /> Lade Karten … {state.total > 0 && `${state.done}/${state.total}`}</p>}
         {state.phase === 'error' && (
-          <div className="state state--error" role="alert">
+          <div className="empty-state" role="alert">
             <p>{state.message}</p>
-            <button type="button" onClick={() => setRetry((n) => n + 1)}>Erneut versuchen</button>
+            <button type="button" className="btn" onClick={() => setRetry((n) => n + 1)}>Erneut versuchen</button>
           </div>
         )}
         {state.phase === 'ready' && view && (
           <>
             <h2>{state.payload.n}</h2>
             <p>
-              {FORMAT_RULES[state.payload.f].label} · <span className={`light light--${view.validation.status}`}><span className="light__dot" aria-hidden /> {view.validation.status === 'ok' ? 'gültig' : `${view.validation.violations.length} Hinweis(e)`}</span>
+              {FORMAT_RULES[state.payload.f].label} · <span className={`pill pill--${view.validation.status === 'ok' ? 'ok' : view.validation.status === 'warning' ? 'warn' : 'err'}`}>{view.validation.status === 'ok' ? 'gültig' : `${view.validation.violations.length} Hinweis(e)`}</span>
               {' '}· {formatEur(view.sum.total)}{view.sum.missing > 0 && <span className="noprice"> · {view.sum.missing} ohne Preis</span>}
             </p>
             {state.result.notFound.length > 0 && <p className="notice notice--error">Nicht gefunden: {state.result.notFound.join(', ')}</p>}
@@ -90,12 +89,11 @@ export function SharedDeckView({ token, onClose }: { token: string; onClose: () 
               ))}
             </div>
             <div className="inline">
-              <button type="button" className="primary" onClick={save}>Kopie speichern</button>
-              <button type="button" onClick={onClose}>Schließen</button>
+              <button type="button" className="btn btn--primary" onClick={save}>Kopie speichern</button>
+              <button type="button" className="btn" onClick={onClose}>Schließen</button>
             </div>
           </>
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 }

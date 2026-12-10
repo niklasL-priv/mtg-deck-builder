@@ -5,7 +5,11 @@ import { CollectionProvider } from './hooks/useCollection';
 import { DecksProvider } from './hooks/useDecks';
 import { PriceHistoryProvider } from './hooks/usePriceHistory';
 import { registerServiceWorker } from './lib/pwa';
-import './styles.css';
+import { ToastProvider } from './components/Toast';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/layout.css';
+import './styles/components.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root fehlt');
@@ -14,7 +18,9 @@ createRoot(root).render(
     <DecksProvider>
       <CollectionProvider>
         <PriceHistoryProvider>
-          <App />
+          <ToastProvider>
+            <App />
+          </ToastProvider>
         </PriceHistoryProvider>
       </CollectionProvider>
     </DecksProvider>

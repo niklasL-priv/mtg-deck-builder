@@ -36,8 +36,8 @@ export function PrintView({ deck, onClose }: { deck: Deck; onClose: () => void }
             <input type="checkbox" checked={zones.includes(zone)} onChange={(e) => setZones((z) => (e.target.checked ? [...z, zone] : z.filter((x) => x !== zone)))} /> {label} ({deck[zone].reduce((n, e) => n + e.qty, 0)})
           </label>
         ))}
-        <button type="button" className="primary" onClick={() => window.print()} disabled={copies.length === 0}>Drucken</button>
-        <button type="button" onClick={onClose}>Schließen</button>
+        <button type="button" className="btn btn--primary" onClick={() => window.print()} disabled={copies.length === 0}>Drucken</button>
+        <button type="button" className="btn" onClick={onClose}>Schließen</button>
       </div>
       {copies.length === 0 ? <p className="muted empty">Keine Karten ausgewählt.</p> : mode === 'images' ? (
         <ul className="printview__sheet">

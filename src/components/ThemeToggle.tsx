@@ -12,13 +12,11 @@ export function ThemeToggle() {
     const root = document.documentElement;
     if (theme === 'auto') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? '#000000' : '#F5F5F7');
   }, [theme]);
   return (
-    <label className="themetoggle inline">
-      Farbschema{' '}
-      <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)} aria-label="Farbschema">
-        {THEMES.map((t) => <option key={t} value={t}>{LABEL[t]}</option>)}
-      </select>
-    </label>
+    <div className="seg seg--full" role="group" aria-label="Farbschema">
+      {THEMES.map((t) => <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>{LABEL[t]}</button>)}
+    </div>
   );
 }

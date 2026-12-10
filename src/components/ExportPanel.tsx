@@ -44,14 +44,14 @@ export function ExportPanel() {
       </label>
       <textarea rows={10} readOnly value={text} aria-label="Exportierte Deckliste" onFocus={(e) => e.currentTarget.select()} />
       {format === 'plain' && (
-        <label className="inline"><input type="checkbox" checked={withPrinting} onChange={(e) => setWithPrinting(e.target.checked)} /> Mit Edition und Nummer</label>
+        <label className="switch"><input type="checkbox" checked={withPrinting} onChange={(e) => setWithPrinting(e.target.checked)} /> Mit Edition und Nummer</label>
       )}
       {format === 'mtga' && <p className="muted small">Das Maybeboard wird nicht exportiert. Karten aus nicht auf Arena verfügbaren Sets kann Arena nicht importieren.</p>}
       {format === 'mtgo' && <p className="muted small">Commander stehen bei MTGO im Sideboard; das Maybeboard wird nicht exportiert.</p>}
       <div className="inline">
-        <button type="button" onClick={copy} disabled={empty}>{copied ? 'Kopiert ✓' : 'Kopieren'}</button>
-        <button type="button" onClick={() => downloadText(`${safeFilename(activeDeck.name)}.${meta.ext}`, text, meta.mime)} disabled={empty}>Als .{meta.ext} herunterladen</button>
-        <button type="button" onClick={() => setPrinting(true)} disabled={empty}>Druckansicht / Proxys</button>
+        <button type="button" className="btn" onClick={copy} disabled={empty}>{copied ? 'Kopiert ✓' : 'Kopieren'}</button>
+        <button type="button" className="btn" onClick={() => downloadText(`${safeFilename(activeDeck.name)}.${meta.ext}`, text, meta.mime)} disabled={empty}>Als .{meta.ext} herunterladen</button>
+        <button type="button" className="btn" onClick={() => setPrinting(true)} disabled={empty}>Druckansicht / Proxys</button>
         <ShareButton onError={setError} />
       </div>
       {empty && <p className="muted empty">Das Deck ist leer.</p>}
