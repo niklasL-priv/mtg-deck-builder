@@ -32,7 +32,7 @@ export interface Replacement {
 }
 
 export type Action =
-  | { type: 'create'; id: string; name: string; entries?: ZoneEntries }
+  | { type: 'create'; id: string; name: string; entries?: ZoneEntries; format?: FormatId }
   | { type: 'rename'; id: string; name: string }
   | { type: 'delete'; id: string; fallbackId: string }
   | { type: 'duplicate'; id: string; newId: string }
@@ -47,6 +47,7 @@ export type Action =
   | { type: 'move'; from: Zone; to: Zone; cardId: string }
   | { type: 'replace'; items: Replacement[]; at: number }
   | { type: 'updateCards'; cards: Card[]; at: number }
+  | { type: 'restore'; decks: Deck[] }
   | { type: 'undo' }
   | { type: 'redo' };
 
@@ -107,7 +108,7 @@ function coreReducer(state: State, a: Action): State {
 
   switch (a.type) {
     case 'create': {
-      const deck = makeDeck(a.name, a.entries, a.id);
+      const deck = makeDeck(a.name, a.entries, a.id, a.format);
       return { ...state, decks: [...state.decks, deck], activeId: deck.id };
     }
     case 'rename':
@@ -173,6 +174,11 @@ function coreReducer(state: State, a: Action): State {
     case 'updateCards': {
       const byId = new Map(a.cards.map((c) => [c.id, c]));
       return updateActive((d) => touch(d, refreshCards(d, byId, a.at)));
+    }
+    case 'restore': {
+      if (a.decks.length === 0) return state;
+      const active = a.decks.some((d) => d.id === state.activeId) ? state.activeId : (a.decks[0] as Deck).id;
+      return { decks: a.decks, activeId: active, history: {} };
     }
     case 'undo':
     case 'redo':
@@ -270,7 +276,7 @@ export interface DecksApi {
   canRedo: boolean;
   undo: () => void;
   redo: () => void;
-  createDeck: (name?: string, entries?: ZoneEntries) => string;
+  createDeck: (name?: string, entries?: ZoneEntries, format?: FormatId) => string;
   renameDeck: (id: string, name: string) => void;
   deleteDeck: (id: string) => void;
   duplicateDeck: (id: string) => void;
@@ -287,6 +293,8 @@ export interface DecksApi {
   /** Mehrere Ersetzungen als ein einziger Undo-Schritt. */
   replaceMany: (items: Replacement[]) => void;
   updateCards: (cards: Card[]) => void;
+  /** Ersetzt alle Decks (Backup-Wiederherstellung); die Undo-Historie wird verworfen. */
+  restoreDecks: (decks: Deck[]) => void;
 }
 
 const DecksContext = createContext<DecksApi | null>(null);
@@ -314,9 +322,9 @@ export function DecksProvider({ children }: { children: ReactNode }) {
       canRedo: (h?.future.length ?? 0) > 0,
       undo: () => dispatch({ type: 'undo' }),
       redo: () => dispatch({ type: 'redo' }),
-      createDeck: (name = 'Neues Deck', entries) => {
+      createDeck: (name = 'Neues Deck', entries, format) => {
         const id = newId();
-        dispatch({ type: 'create', id, name, entries });
+        dispatch({ type: 'create', id, name, entries, format });
         return id;
       },
       renameDeck: (id, name) => dispatch({ type: 'rename', id, name: name.trim() || 'Unbenannt' }),
@@ -334,6 +342,7 @@ export function DecksProvider({ children }: { children: ReactNode }) {
       replaceCard: (zone, oldId, card) => dispatch({ type: 'replace', items: [{ zone, oldId, card }], at: Date.now() }),
       replaceMany: (items) => items.length > 0 && dispatch({ type: 'replace', items, at: Date.now() }),
       updateCards: (cards) => dispatch({ type: 'updateCards', cards, at: Date.now() }),
+      restoreDecks: (decks) => dispatch({ type: 'restore', decks }),
     };
   }, [state, saveError]);
 

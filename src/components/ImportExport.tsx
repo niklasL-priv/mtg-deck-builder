@@ -1,22 +1,20 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { describeError, isAbortError } from '../api/scryfall';
 import { useDecks } from '../hooks/useDecks';
-import { formatDeckList, parseDeckList } from '../lib/deckParser';
+import { parseDeckList } from '../lib/deckParser';
 import { resolveImport, type ImportResult } from '../lib/importDeck';
+import { BackupPanel } from './BackupPanel';
+import { ExportPanel } from './ExportPanel';
 
 export function ImportExport() {
   const { activeDeck, addMany, createDeck } = useDecks();
-  const [tab, setTab] = useState<'import' | 'export'>('import');
+  const [tab, setTab] = useState<'import' | 'export' | 'backup'>('import');
   const [text, setText] = useState('');
   const [asNew, setAsNew] = useState(false);
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<(ImportResult & { imported: number }) | null>(null);
-  const [withPrinting, setWithPrinting] = useState(true);
-  const [copied, setCopied] = useState(false);
   const abort = useRef<AbortController | null>(null);
-
-  const exported = useMemo(() => formatDeckList(activeDeck, withPrinting), [activeDeck, withPrinting]);
 
   const doImport = async () => {
     const parsed = parseDeckList(text);
@@ -46,31 +44,13 @@ export function ImportExport() {
     }
   };
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(exported);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setError('Kopieren nicht möglich – markiere den Text und kopiere ihn manuell.');
-    }
-  };
-
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([exported], { type: 'text/plain;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${activeDeck.name.replace(/[^\w\-]+/g, '_') || 'deck'}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <details className="importexport">
       <summary>Import / Export</summary>
       <div className="tabs tabs--small" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'import'} onClick={() => setTab('import')}>Import</button>
         <button type="button" role="tab" aria-selected={tab === 'export'} onClick={() => setTab('export')}>Export</button>
+        <button type="button" role="tab" aria-selected={tab === 'backup'} onClick={() => setTab('backup')}>Backup</button>
       </div>
 
       {tab === 'import' ? (
@@ -79,7 +59,7 @@ export function ImportExport() {
             rows={8}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={'4 Lightning Bolt\n2 Counterspell (MH2) 267\n\nSideboard\n3 Negate'}
+            placeholder={'4 Lightning Bolt\n2 Counterspell (MH2) 267\n\nSideboard\n3 Negate\n\n(auch Moxfield, Archidekt, MTGA)'}
             aria-label="Deckliste einfügen"
           />
           <label className="inline">
@@ -116,19 +96,10 @@ export function ImportExport() {
             </div>
           )}
         </div>
+      ) : tab === 'export' ? (
+        <ExportPanel />
       ) : (
-        <div>
-          <textarea rows={10} readOnly value={exported} aria-label="Exportierte Deckliste" onFocus={(e) => e.currentTarget.select()} />
-          <label className="inline">
-            <input type="checkbox" checked={withPrinting} onChange={(e) => setWithPrinting(e.target.checked)} /> Mit Edition und Nummer
-          </label>
-          <div className="inline">
-            <button type="button" onClick={copy} disabled={exported === ''}>{copied ? 'Kopiert ✓' : 'Kopieren'}</button>
-            <button type="button" onClick={download} disabled={exported === ''}>Als .txt herunterladen</button>
-          </div>
-          {exported === '' && <p className="muted empty">Das Deck ist leer.</p>}
-          {error && <p className="notice notice--error" role="alert">{error}</p>}
-        </div>
+        <BackupPanel />
       )}
     </details>
   );

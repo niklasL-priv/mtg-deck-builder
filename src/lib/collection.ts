@@ -161,3 +161,18 @@ export function buySummary(entries: DeckEntry[], owned: Map<string, number>): Bu
 export function wantsText(list: MissingCard[]): string {
   return list.map((m) => `${m.missing} ${m.name}`).join('\n');
 }
+
+/** Validiert gespeicherte/importierte Sammlungsdaten. */
+export function sanitizeItems(raw: unknown): CollectionItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((i: unknown) => {
+    if (typeof i !== 'object' || i === null) return [];
+    const r = i as Record<string, unknown>;
+    if (typeof r.name !== 'string' || typeof r.qty !== 'number' || r.qty <= 0) return [];
+    return [{
+      name: r.name, qty: Math.floor(r.qty),
+      set: typeof r.set === 'string' ? r.set : undefined,
+      collectorNumber: typeof r.collectorNumber === 'string' ? r.collectorNumber : undefined,
+    }];
+  });
+}

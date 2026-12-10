@@ -70,7 +70,7 @@ export async function resolveImport(
     const finish = availableFinishes(card).includes(line.finish) ? line.finish : (availableFinishes(card)[0] ?? 'nonfoil');
     const existing = list.find((e) => e.card.id === card.id);
     if (existing) existing.qty += line.qty;
-    else list.push({ card, qty: line.qty, finish, tags: [], fetchedAt: now });
+    else list.push({ card, qty: line.qty, finish, tags: [...line.tags], fetchedAt: now });
   }
   return { entries, notFound, fallbackPrint, unparsed: parsed.unparsed };
 }

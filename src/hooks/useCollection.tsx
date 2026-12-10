@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { itemKey, mergeItems, ownedMap, type CollectionItem } from '../lib/collection';
+import { itemKey, mergeItems, ownedMap, sanitizeItems, type CollectionItem } from '../lib/collection';
 import { storageGet, storageSet } from '../lib/storage';
 
 const KEY = 'mtg.collection';
@@ -21,20 +21,6 @@ interface CollectionApi {
 }
 
 const Ctx = createContext<CollectionApi | null>(null);
-
-export function sanitizeItems(raw: unknown): CollectionItem[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((i: unknown) => {
-    if (typeof i !== 'object' || i === null) return [];
-    const r = i as Record<string, unknown>;
-    if (typeof r.name !== 'string' || typeof r.qty !== 'number' || r.qty <= 0) return [];
-    return [{
-      name: r.name, qty: Math.floor(r.qty),
-      set: typeof r.set === 'string' ? r.set : undefined,
-      collectorNumber: typeof r.collectorNumber === 'string' ? r.collectorNumber : undefined,
-    }];
-  });
-}
 
 function load(): CollectionItem[] {
   try {

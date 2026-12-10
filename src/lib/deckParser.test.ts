@@ -104,3 +104,35 @@ describe('formatDeckList', () => {
     ]);
   });
 });
+
+describe('Fremdformate', () => {
+  it('Moxfield: Set/Nummer, *F*, SIDEBOARD:', () => {
+    const r = parseDeckList('1 Sol Ring (C21) 263 *F*\n4 Island (M20) 268\n\nSIDEBOARD:\n2 Negate (TMT) 47');
+    expect(r.lines.map((l) => [l.name, l.set, l.collectorNumber, l.finish, l.zone])).toEqual([
+      ['Sol Ring', 'c21', '263', 'foil', 'main'], ['Island', 'm20', '268', 'nonfoil', 'main'], ['Negate', 'tmt', '47', 'nonfoil', 'side'],
+    ]);
+  });
+  it('MTGA: About-Block, Deck/Sideboard/Commander, ///', () => {
+    const r = parseDeckList('About\nName Mein Deck\n\nCommander\n1 Atraxa, Praetors\' Voice (C16) 28\n\nDeck\n4 Lightning Bolt (STA) 42\n1 Fire /// Ice (UMA) 225\n\nSideboard\n2 Negate (M20) 59');
+    expect(r.unparsed).toEqual([]);
+    expect(r.lines.map((l) => [l.name, l.qty, l.zone])).toEqual([
+      ["Atraxa, Praetors' Voice", 1, 'commander'], ['Lightning Bolt', 4, 'main'], ['Fire // Ice', 1, 'main'], ['Negate', 2, 'side'],
+    ]);
+  });
+  it('Archidekt: Kategorien -> Zone/Tags, ^Foil^, Typkategorien ignoriert', () => {
+    const r = parseDeckList('1x Atraxa, Praetors\' Voice (c16) 28 [Commander{top}]\n1x Sol Ring (c21) 263 [Ramp,Artifact] ^Foil^\n2x Naturalize (m19) 190 [Sideboard]\n1x Brainstorm (mmq) 61 [Maybeboard]\n1x Island (m20) 268');
+    expect(r.unparsed).toEqual([]);
+    expect(r.lines.map((l) => [l.name, l.zone, l.finish, l.tags])).toEqual([
+      ["Atraxa, Praetors' Voice", 'commander', 'nonfoil', []],
+      ['Sol Ring', 'main', 'foil', ['Ramp']],
+      ['Naturalize', 'side', 'nonfoil', []],
+      ['Brainstorm', 'maybe', 'nonfoil', []],
+      ['Island', 'main', 'nonfoil', []],
+    ]);
+  });
+  it('führt Tags beim Zusammenfassen zusammen', () => {
+    const r = parseDeckList('1x Sol Ring [Ramp]\n1x Sol Ring [Mana]');
+    expect(r.lines).toHaveLength(1);
+    expect(r.lines[0]).toMatchObject({ qty: 2, tags: ['Ramp', 'Mana'] });
+  });
+});

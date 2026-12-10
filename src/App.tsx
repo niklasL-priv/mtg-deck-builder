@@ -9,6 +9,7 @@ import { LazyPanel } from './components/LazyPanel';
 import { ImportExport } from './components/ImportExport';
 import { FormatPanel } from './components/FormatPanel';
 import { PriceSummary } from './components/PriceSummary';
+import { SharedDeckView } from './components/SharedDeckView';
 import { SearchExtras } from './components/SearchExtras';
 import { SearchBar } from './components/SearchBar';
 import { useSearchStore } from './hooks/useSearchStore';
@@ -17,6 +18,7 @@ import { useDecks } from './hooks/useDecks';
 import { countCards } from './lib/deckStats';
 import { validateDeck } from './lib/validation';
 import { buildSearch, defaultSearchOptions, emptyFilters, type DeckContext, type Filters as FilterState, type SearchOptions } from './lib/queryBuilder';
+import { readShareHash } from './lib/share';
 import { FORMAT_RULES } from './lib/formatRules';
 import { storageGet, storageSet } from './lib/storage';
 import type { Zone } from './types/deck';
@@ -30,6 +32,13 @@ const loadCollection = () => import('./components/CollectionPanel');
 export function App() {
   const { activeDeck, addCard, setQty, saveError } = useDecks();
   const store = useSearchStore();
+  const [shareToken, setShareToken] = useState(() => readShareHash(location.hash));
+  useEffect(() => {
+    const onHash = () => setShareToken(readShareHash(location.hash));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const closeShare = () => { history.replaceState(null, '', `${location.pathname}${location.search}`); setShareToken(null); };
   const { state: search, search: runSearch, loadMore, retry, reset } = useCardSearch();
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
   const [selected, setSelected] = useState<Card | null>(null);
@@ -178,6 +187,7 @@ export function App() {
         </p>
       </footer>
 
+      {shareToken && <SharedDeckView token={shareToken} onClose={closeShare} />}
       {selected && <CardModal card={selected} onClose={() => setSelected(null)} onAdd={add} />}
     </div>
   );
