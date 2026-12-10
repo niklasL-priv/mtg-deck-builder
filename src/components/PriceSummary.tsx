@@ -3,6 +3,7 @@ import { describeError } from '../api/scryfall';
 import { useCheapest } from '../hooks/useCheapest';
 import { useDecks } from '../hooks/useDecks';
 import { useCollection } from '../hooks/useCollection';
+import { isStale } from '../lib/pwa';
 import { useRefreshCards } from '../hooks/useRefreshCards';
 import { buySummary } from '../lib/collection';
 import { combineSums, formatEur, sumEntries, type PriceSum } from '../lib/price';
@@ -72,7 +73,9 @@ export function PriceSummary() {
         {activeDeck.maybe.length > 0 && <Line label="Maybeboard" sum={maybeSum} note="nicht im Gesamtpreis" />}
       </dl>
       {buy && <p className="pricesum__buy">Noch zu kaufen: <strong>{formatEur(buy.cost)}</strong> <span className="muted">({buy.missingCount} Karten fehlen in deiner Sammlung)</span></p>}
-      <p className="muted">Stand: {oldest ? new Date(oldest).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–'}</p>
+      <p className="muted">Stand: {oldest ? new Date(oldest).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–'}
+        {oldest !== null && isStale(oldest) && <strong className="stale"> · Preise veraltet (älter als 7 Tage)</strong>}
+      </p>
       <div className="pricesum__buttons">
         <button type="button" onClick={refresh.refresh} disabled={working || !refresh.hasCards}>
           {refresh.busy ? `Aktualisiere … ${refresh.busy.done}/${refresh.busy.total}` : 'Preise aktualisieren'}

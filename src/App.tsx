@@ -21,6 +21,7 @@ import { buildSearch, defaultSearchOptions, emptyFilters, type DeckContext, type
 import { readShareHash } from './lib/share';
 import { FORMAT_RULES } from './lib/formatRules';
 import { storageGet, storageSet } from './lib/storage';
+import { useOnline } from './hooks/useOnline';
 import type { Zone } from './types/deck';
 import type { Card } from './types/scryfall';
 
@@ -106,6 +107,7 @@ export function App() {
     return m;
   }, [activeDeck]);
 
+  const online = useOnline();
   const validation = useMemo(() => validateDeck(activeDeck), [activeDeck]);
   const add = (card: Card, zone: Zone) => addCard(zone, card);
   const deckSize = countCards(activeDeck.main) + countCards(activeDeck.side) + countCards(activeDeck.commander);
@@ -119,6 +121,7 @@ export function App() {
           <button type="button" role="tab" aria-selected={tab === 'deck'} onClick={() => setTab('deck')}>Deck ({deckSize})</button>
         </nav>
       </header>
+      {!online && <p className="notice banner" role="status">Offline – Suche und Preis-Aktualisierung sind nicht verfügbar; bereits geladene Karten und Decks funktionieren weiter. Preise können veraltet sein.</p>}
       {saveError && <p className="notice notice--error banner" role="alert">{saveError}</p>}
 
       <main className="columns">

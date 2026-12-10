@@ -14,6 +14,7 @@ import { formatEur, lineTotal, unitPrice } from '../lib/price';
 import type { ValidationResult, Violation } from '../lib/validation';
 import type { DeckEntry, Finish, Zone } from '../types/deck';
 import { CardImage } from './CardImage';
+import { isStale } from '../lib/pwa';
 import { HoverCard } from './HoverCard';
 import { PrintPicker } from './PrintPicker';
 
@@ -140,6 +141,7 @@ function DeckRow({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
       <span className="row__price" title={fallback ? 'Ersatzpreis: Foil-/Normalpreis, da für diesen Finish kein EUR-Preis existiert' : undefined}>
         {price ? formatEur(price.value) : <span className="noprice">kein Preis</span>}
         {fallback && <sup>*</sup>}
+        {isStale(entry.fetchedAt) && <span className="stale" title="Preis älter als 7 Tage" aria-label="Preis veraltet"> ⏱</span>}
       </span>
       <span className="row__total">{formatEur(total)}</span>
       <span className="row__actions">

@@ -20,6 +20,8 @@ import { storageGet, storageKeys, storageRemove, storageSet } from '../lib/stora
 const BASE_URL = 'https://api.scryfall.com';
 export const MIN_INTERVAL_MS = 100;
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** Einträge bleiben so lange als Offline-Fallback erhalten (stale-if-error). */
+export const STALE_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_RETRIES = 4;
 const LS_PREFIX = 'mtg:api:v2:';
 const LEGACY_LS_PREFIX = 'mtg:api:'; // Cache-Format v1 (ohne Legalitäten/Finishes) wird verworfen
@@ -141,7 +143,7 @@ function cacheGet(key: string, ttl: number): unknown | undefined {
   const mem = memory.get(key);
   if (mem) {
     if (now - mem.t < ttl) return mem.v;
-    memory.delete(key);
+    if (now - mem.t >= STALE_MAX_MS) memory.delete(key);
   }
   const raw = storageGet(LS_PREFIX + key);
   if (raw) {
@@ -151,6 +153,7 @@ function cacheGet(key: string, ttl: number): unknown | undefined {
         memory.set(key, entry);
         return entry.v;
       }
+      if (typeof entry.t === 'number' && now - entry.t < STALE_MAX_MS) return undefined;
     } catch {
       /* defekter Eintrag */
     }
@@ -181,7 +184,7 @@ export function pruneCache(all = false): void {
     }
     try {
       const entry = JSON.parse(storageGet(k) ?? '') as CacheEntry;
-      if (now - entry.t >= CACHE_TTL_MS) storageRemove(k);
+      if (now - entry.t >= STALE_MAX_MS) storageRemove(k);
     } catch {
       storageRemove(k);
     }
@@ -244,6 +247,9 @@ export async function request<T>(path: string, opts: RequestOptions<T> = {}): Pr
       res = await queue.enqueue(() => fetch(BASE_URL + path, init), opts.signal);
     } catch (e) {
       if (isAbortError(e)) throw e;
+      // Preis-Refresh (bypass) darf nie stillschweigend alte Daten als frisch liefern.
+      const stale = opts.cache === 'bypass' ? undefined : cacheGet(key, STALE_MAX_MS);
+      if (stale !== undefined) return stale as T;
       throw new ScryfallError(0, 'network', 'Netzwerkfehler: Scryfall ist nicht erreichbar.');
     }
 
