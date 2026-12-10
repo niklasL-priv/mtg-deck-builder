@@ -210,3 +210,28 @@ h1, h2, h3, h4 { margin: 0; }
 .prints__meta { font-size: .75rem; white-space: nowrap; }
 .setsymbol { width: 20px; height: 20px; }
 @media (max-width: 900px) { .hovercard { display: none; } }
+
+/* ---- v2 / P2 ---- */
+.panel summary { cursor: pointer; font-weight: 600; }
+.panel > div { margin-top: .5rem; }
+.analysis h4, .collection h4 { margin: .9rem 0 .3rem; font-size: .9rem; } .analysis h5 { margin: .6rem 0 .2rem; font-size: .8rem; }
+.analysis__total { font-size: 1.5rem; font-weight: 700; margin: .2rem 0; }
+.kv > div { display: flex; justify-content: space-between; gap: .5rem; padding: .1rem 0; } .kv dd { margin: 0; font-weight: 600; } .kv { margin: 0; }
+.table { width: 100%; border-collapse: collapse; font-size: .85rem; } .table th { text-align: left; font-weight: 500; padding: .15rem .3rem .15rem 0; }
+.table td { padding: .15rem 0; } .table .num { text-align: right; white-space: nowrap; padding-left: .4rem; } .table td:nth-child(2) { width: 28%; }
+.bar { display: block; background: #eef0f4; border-radius: 4px; height: .6rem; } .bar__fill { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.spark { width: 100%; max-width: 420px; height: auto; color: var(--accent); background: #f8f9fb; border: 1px solid var(--border); border-radius: 6px; }
+.changes { list-style: none; margin: 0 0 .4rem; padding: 0; font-size: .85rem; }
+.chg--up { color: #c92a2a; } .chg--down { color: #237a37; }
+.chg { font-size: .72rem; font-weight: 600; margin-left: .4rem; }
+.badges { display: inline-flex; gap: .2rem; align-items: center; }
+.own { font-size: .7rem; border-radius: 999px; padding: 0 .45rem; font-weight: 600; margin-top: .1rem; width: fit-content; }
+.own--ok { background: #d3f9d8; color: #1b6e2d; } .own--miss { background: #ffe3e3; color: #a61e1e; }
+.pricesum__buy { margin: .3rem 0; }
+.missing { list-style: none; padding: 0; margin: .3rem 0; font-size: .85rem; max-height: 220px; overflow-y: auto; }
+.missing li { display: flex; gap: .4rem; padding: .1rem 0; } .missing__cost { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.collection__add { display: flex; flex-wrap: wrap; gap: .3rem; } .collection__add input { flex: 1 1 8rem; min-width: 0; } .collection__add .narrow, .narrow { flex: 0 0 4.2rem; width: 4.2rem; }
+.collection__list { list-style: none; margin: .4rem 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: .85rem; }
+.collection__list li { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem; align-items: center; padding: .1rem 0; border-bottom: 1px solid #eef0f4; }
+.collection__qty { display: inline-flex; gap: .2rem; align-items: center; } .collection__qty button { padding: 0 .35rem; }
+.filebtn { border: 1px solid var(--border); border-radius: 6px; padding: .3rem .6rem; cursor: pointer; background: var(--panel); } .filebtn input { display: none; }

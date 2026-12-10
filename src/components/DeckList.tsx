@@ -1,9 +1,14 @@
 import { useMemo, useState, type DragEvent } from 'react';
 import { useCheapest } from '../hooks/useCheapest';
+import { useCollection } from '../hooks/useCollection';
 import { useDecks } from '../hooks/useDecks';
+import { usePriceHistory } from '../hooks/usePriceHistory';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { availableFinishes, manaCost } from '../lib/cardUtils';
+import { deckOwnership, nameKey } from '../lib/collection';
+import { playedEntries } from '../lib/deckOps';
 import { countCards, groupEntries, type GroupMode } from '../lib/deckStats';
+import { diffSnapshots, type PriceChange } from '../lib/priceHistory';
 import { formatEur, lineTotal, unitPrice } from '../lib/price';
 import type { ValidationResult, Violation } from '../lib/validation';
 import type { DeckEntry, Finish, Zone } from '../types/deck';
@@ -29,6 +34,9 @@ interface RowCtx {
   onPrint: (zone: Zone, entry: DeckEntry) => void;
   onCheapest: (zone: Zone, entry: DeckEntry) => void;
   allTags: string[];
+  /** Anzahl vorhanden/benötigt je Kartenname; undefined, wenn keine Sammlung gepflegt wird */
+  ownership: Map<string, { have: number; need: number }> | null;
+  changes: Map<string, PriceChange>;
 }
 
 function severityClass(vs: Violation[]): string {
@@ -77,6 +85,20 @@ function TagEditor({ zone, entry, allTags }: { zone: Zone; entry: DeckEntry; all
   );
 }
 
+function Badges({ card, ctx }: { card: DeckEntry['card']; ctx: RowCtx }) {
+  const own = ctx.ownership?.get(nameKey(card.name));
+  const chg = ctx.changes.get(card.name);
+  if (!own && !chg) return null;
+  return (
+    <span className="badges">
+      {own && (own.have >= own.need
+        ? <span className="own own--ok" title={`Du besitzt ${own.have}, benötigt ${own.need}`}>✓ vorhanden</span>
+        : <span className="own own--miss" title={`Du besitzt ${own.have}, benötigt ${own.need}`}>fehlt {own.need - own.have}</span>)}
+      {chg && <span className={`chg ${chg.delta > 0 ? 'chg--up' : 'chg--down'}`} title={`${formatEur(chg.from)} → ${formatEur(chg.to)} seit letztem Preisstand`}>{chg.delta > 0 ? '▲' : '▼'} {formatEur(Math.abs(chg.delta))}</span>}
+    </span>
+  );
+}
+
 function DeckRow({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
   const { setQty, removeCard, setFinish, moveCard } = useDecks();
   const [tagging, setTagging] = useState(false);
@@ -100,6 +122,7 @@ function DeckRow({ entry, ctx }: { entry: DeckEntry; ctx: RowCtx }) {
       <span className="row__name">
         <HoverCard card={card} className="row__title"><span tabIndex={0}>{card.name}</span> <ViolationMark vs={vs} /></HoverCard>
         <small className="muted">{card.set.toUpperCase()} #{card.collector_number} · {plainMana(manaCost(card))}</small>
+        <Badges card={card} ctx={ctx} />
         {entry.tags.length > 0 && !tagging && <span className="tags">{entry.tags.map((t) => <span key={t} className="tag">{t}</span>)}</span>}
       </span>
       {options.length > 1 ? (
@@ -175,12 +198,24 @@ export function DeckList({ validation }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [picker, setPicker] = useState<{ zone: Zone; entry: DeckEntry } | null>(null);
   const [dropZone, setDropZone] = useState<Zone | null>(null);
+  const collection = useCollection();
+  const history = usePriceHistory().get(activeDeck.id);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
 
   const allTags = useMemo(
     () => [...new Set([...activeDeck.main, ...activeDeck.side, ...activeDeck.commander, ...activeDeck.maybe].flatMap((e) => e.tags))].sort(),
     [activeDeck],
   );
+
+  const ownership = useMemo(() => {
+    if (collection.items.length === 0) return null;
+    return new Map(deckOwnership(playedEntries(activeDeck).filter((e) => e.qty > 0), collection.owned).map((m) => [nameKey(m.name), { have: m.have, need: m.need }]));
+  }, [activeDeck, collection.items.length, collection.owned]);
+  const changes = useMemo(() => {
+    const last = history[history.length - 1];
+    const prev = history[history.length - 2];
+    return new Map((last && prev ? diffSnapshots(prev, last, 999) : []).map((c) => [c.name, c]));
+  }, [history]);
 
   const cheapest = async (zone: Zone, entry: DeckEntry) => {
     setBusyId(entry.card.id);
@@ -235,7 +270,7 @@ export function DeckList({ validation }: Props) {
       {zones.map((zone) => {
         const entries = activeDeck[zone];
         const ctx: RowCtx = {
-          zone, busy: busyId !== null, allTags,
+          zone, busy: busyId !== null, allTags, ownership, changes,
           violations: (id) => validation.byCard.get(id) ?? [],
           onPrint: (z, entry) => setPicker({ zone: z, entry }),
           onCheapest: cheapest,

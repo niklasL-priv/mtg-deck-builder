@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { describeError } from '../api/scryfall';
 import { useCheapest } from '../hooks/useCheapest';
 import { useDecks } from '../hooks/useDecks';
+import { useCollection } from '../hooks/useCollection';
 import { useRefreshCards } from '../hooks/useRefreshCards';
+import { buySummary } from '../lib/collection';
 import { combineSums, formatEur, sumEntries, type PriceSum } from '../lib/price';
 
 function Line({ label, sum, note }: { label: string; sum: PriceSum; note?: string }) {
@@ -21,6 +23,7 @@ export function PriceSummary() {
   const { activeDeck } = useDecks();
   const { forDeck } = useCheapest();
   const refresh = useRefreshCards();
+  const collection = useCollection();
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -32,6 +35,7 @@ export function PriceSummary() {
   const sideSum = sumEntries(activeDeck.side);
   const totalSum = combineSums(mainSum, sideSum);
   const maybeSum = sumEntries(activeDeck.maybe);
+  const buy = collection.items.length > 0 ? buySummary(played, collection.owned) : null;
   const all = [...played, ...activeDeck.maybe];
   const oldest = all.length > 0 ? Math.min(...all.map((e) => e.fetchedAt)) : null;
   const working = busy !== null || refresh.busy !== null;
@@ -67,6 +71,7 @@ export function PriceSummary() {
         <Line label="Gesamt" sum={totalSum} />
         {activeDeck.maybe.length > 0 && <Line label="Maybeboard" sum={maybeSum} note="nicht im Gesamtpreis" />}
       </dl>
+      {buy && <p className="pricesum__buy">Noch zu kaufen: <strong>{formatEur(buy.cost)}</strong> <span className="muted">({buy.missingCount} Karten fehlen in deiner Sammlung)</span></p>}
       <p className="muted">Stand: {oldest ? new Date(oldest).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–'}</p>
       <div className="pricesum__buttons">
         <button type="button" onClick={refresh.refresh} disabled={working || !refresh.hasCards}>

@@ -5,6 +5,7 @@ import { DeckList } from './components/DeckList';
 import { DeckManager } from './components/DeckManager';
 import { DeckStats } from './components/DeckStats';
 import { Filters } from './components/Filters';
+import { LazyPanel } from './components/LazyPanel';
 import { ImportExport } from './components/ImportExport';
 import { FormatPanel } from './components/FormatPanel';
 import { PriceSummary } from './components/PriceSummary';
@@ -16,6 +17,9 @@ import { validateDeck } from './lib/validation';
 import { buildSearch, emptyFilters, type Filters as FilterState } from './lib/queryBuilder';
 import type { Zone } from './types/deck';
 import type { Card } from './types/scryfall';
+
+const loadPriceAnalysis = () => import('./components/PriceAnalysis');
+const loadCollection = () => import('./components/CollectionPanel');
 
 export function App() {
   const { activeDeck, addCard, saveError } = useDecks();
@@ -98,6 +102,8 @@ export function App() {
           <PriceSummary />
           <DeckList validation={validation} />
           <DeckStats />
+          <LazyPanel title="Preisanalyse & Verlauf" loader={loadPriceAnalysis} />
+          <LazyPanel title="Sammlung („Habe ich schon“)" loader={loadCollection} />
           <ImportExport />
         </section>
       </main>
